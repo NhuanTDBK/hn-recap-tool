@@ -102,6 +102,9 @@ def build_ranking_input(
         "<saved>",
         *(_post_line(p, with_summary=True) for p in signals.saved),
         "</saved>",
+        "<read_liked>",
+        *(_post_line(p, with_summary=True) for p in signals.read_liked),
+        "</read_liked>",
         "<not_for_me>",
         *(_post_line(p, with_summary=False) for p in signals.not_for_me),
         "</not_for_me>",
@@ -291,7 +294,7 @@ async def rank_candidates(
         try:
             run = await Runner.run(agent.agent, input=user_input)
         except Exception as e:
-            # Keeps the spend of an earlier attempt; the scheduler's retry job tries again.
+            # Keeps the spend of an earlier attempt; the next hourly run tries again.
             error = RankingError(f"Model call failed on attempt {attempt}: {e}")
             error.input_tokens = input_tokens
             error.output_tokens = output_tokens

@@ -40,3 +40,92 @@ async def test_usage_is_written_in_its_own_session():
     tracker.assert_called_once_with(usage_session)
     kwargs = tracker.return_value.track_usage.await_args.kwargs
     assert (kwargs["user_id"], kwargs["model"], kwargs["input_tokens"]) == (7, "m", 10)
+
+
+# ------------------------------------------------- order and timeout
+
+
+@pytest.fixture
+def quiet_steps():
+    """Patch the steps before recommend/deliver so pipeline() runs no real work."""
+    with (
+        patch.object(run_scheduler, "create_async_engine", MagicMock()),
+        patch.object(run_scheduler, "collect_run_once", AsyncMock()),
+        patch.object(run_scheduler, "HNCrawler", MagicMock()),
+        patch.object(run_scheduler, "crawl_run_once", AsyncMock()),
+        patch.object(run_scheduler, "summarize", AsyncMock()),
+    ):
+        yield
+
+
+@pytest.mark.asyncio
+async def test_recommend_runs_before_streaming_delivery(quiet_steps):
+    order = []
+
+    async def recommend(force):
+        order.append("recommend")
+        return {"status": "sent"}
+
+    async def deliver():
+        order.append("deliver")
+        return {}
+
+    with (
+        patch.object(run_scheduler.settings, "recommendation_enabled", True),
+        patch.object(run_scheduler, "recommend", recommend),
+        patch.object(run_scheduler, "deliver", deliver),
+    ):
+        await run_scheduler.pipeline()
+
+    assert order == ["recommend", "deliver"]
+
+
+@pytest.mark.asyncio
+async def test_streaming_is_still_delivered_when_recommend_crashes(quiet_steps):
+    deliver = AsyncMock(return_value={})
+    with (
+        patch.object(run_scheduler.settings, "recommendation_enabled", True),
+        patch.object(
+            run_scheduler, "recommend", AsyncMock(side_effect=RuntimeError("boom"))
+        ),
+        patch.object(run_scheduler, "deliver", deliver),
+    ):
+        await run_scheduler.pipeline()
+
+    deliver.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_hung_recommend_step_times_out_and_streaming_goes_out(quiet_steps):
+    import asyncio
+
+    async def hang(force):
+        await asyncio.sleep(60)
+
+    deliver = AsyncMock(return_value={})
+    with (
+        patch.object(run_scheduler.settings, "recommendation_enabled", True),
+        patch.object(
+            run_scheduler.settings, "recommendation_step_timeout_seconds", 0.05
+        ),
+        patch.object(run_scheduler, "recommend", hang),
+        patch.object(run_scheduler, "deliver", deliver),
+    ):
+        await asyncio.wait_for(run_scheduler.pipeline(), timeout=5)
+
+    deliver.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_recommend_is_skipped_when_disabled(quiet_steps):
+    recommend = AsyncMock()
+    deliver = AsyncMock(return_value={})
+    with (
+        patch.object(run_scheduler.settings, "recommendation_enabled", False),
+        patch.object(run_scheduler, "recommend", recommend),
+        patch.object(run_scheduler, "deliver", deliver),
+    ):
+        await run_scheduler.pipeline()
+
+    recommend.assert_not_awaited()
+    deliver.assert_awaited_once()

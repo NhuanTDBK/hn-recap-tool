@@ -263,3 +263,30 @@ def test_metrics_count_outcomes_per_kind_and_skip_fresh_picks():
         "opened": 0,
         "ignored": 0,
     }
+
+
+# ------------------------------------------------------------- save sources
+
+
+def test_more_on_a_pick_counts_as_a_save_for_the_topic():
+    read = sent()
+    b = ActivityBuckets(
+        saved_ids=[],
+        not_for_me_ids=[],
+        opened_ids=[],
+        engaged_ids={read.post_id},
+        read_liked_ids=[read.post_id],
+    )
+    stats = compute_topic_stats([read], b, TODAY, 0)["rust"]
+    assert (stats.saved, stats.yes) == (1, 1.0)
+
+
+def test_an_auto_saved_untouched_pick_counts_as_ignored_for_the_topic():
+    from datetime import datetime, timezone
+
+    from app.domain.recommendation import classify_activity
+
+    pick = sent()
+    b = classify_activity([(pick.post_id, "save", datetime.now(timezone.utc), "auto")])
+    stats = compute_topic_stats([pick], b, TODAY, 0)["rust"]
+    assert (stats.saved, stats.ignored, stats.yes, stats.no) == (0, 1, 0.0, 0.2)

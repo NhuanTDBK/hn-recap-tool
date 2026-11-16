@@ -3,12 +3,15 @@
 The job fires several times a day. Flow of one run:
   1. Resend unsent picks left by an earlier run, if any.
   2. Stop if the last run was too recent, or the day's cap is already used.
-  3. Read taste signals (saves, "not for me", opened, ignored) from the activity log.
-  4. Load candidates: summaries newer than the last run, never picked before.
+  3. Read taste signals (saves, More on picks, "not for me", opened, ignored) from the
+     activity log. The automatic save written when a pick is sent is not a signal.
+  4. Load candidates: summaries newer than the last run, never picked or delivered to
+     Streaming before.
   5. One LLM call ranks them; the program applies the fit cut-off and the day's room.
   6. Exploration (optional): the model also offers good posts outside the profile; the
      program decides how many to send and which, by Thompson sampling over topics.
-  7. Record the run and picks, then send each pick, marking it sent as it goes.
+  7. Record the run and picks, then send each pick, marking it sent (and saving it for
+     the reader) as it goes.
 
 The optional cap (RECOMMENDATION_DAILY_MAX, 0 = no limit) is a ceiling across all of a
 day's runs: the number sent is however many strong matches there are. No post is picked twice: candidates exclude earlier picks,
@@ -61,6 +64,7 @@ logger = logging.getLogger(__name__)
 
 CANDIDATE_LIMIT = 150
 SAVED_SHOWN = 100
+READ_LIKED_SHOWN = 50  # own cap, so More taps on picks cannot crowd out Save taps
 NOT_FOR_ME_SHOWN = 50
 OPENED_SHOWN = 50
 IGNORED_SHOWN = 50
@@ -224,6 +228,7 @@ class DailyRecommendationUseCase:
         signals, history, topic_stats = loaded.signals, loaded.history, loaded.topics
         stats["signals"] = {
             "saved": signals.saved_total,
+            "read_liked": len(signals.read_liked),
             "not_for_me": len(signals.not_for_me),
             "opened": len(signals.opened),
             "ignored": len(signals.ignored),
@@ -445,6 +450,7 @@ class DailyRecommendationUseCase:
 
         shown = {
             "saved": buckets.saved_ids[:SAVED_SHOWN],
+            "read_liked": buckets.read_liked_ids[:READ_LIKED_SHOWN],
             "not_for_me": buckets.not_for_me_ids[:NOT_FOR_ME_SHOWN],
             "opened": buckets.opened_ids[:OPENED_SHOWN],
             "ignored": ignored_ids,
@@ -461,7 +467,8 @@ class DailyRecommendationUseCase:
             not_for_me=pick(shown["not_for_me"]),
             opened=pick(shown["opened"]),
             ignored=pick(shown["ignored"]),
-            saved_total=len(buckets.saved_ids),
+            read_liked=pick(shown["read_liked"]),
+            saved_total=len(buckets.liked_ids),
             topics=sorted(topic_stats.values(), key=lambda t: (-t.shown, t.topic))[
                 :TOPICS_SHOWN
             ],

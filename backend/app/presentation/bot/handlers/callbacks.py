@@ -17,6 +17,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.interfaces import ActivityLogRepository
+from app.domain.recommendation import SAVE_SOURCE_MANUAL, SAVE_SOURCE_MORE
 from app.infrastructure.database.models import Delivery, Post, Summary, User
 from app.infrastructure.repositories.postgres.activity_log_repo import (
     PostgresActivityLogRepository,
@@ -53,10 +54,10 @@ def _keyboard_state(callback: CallbackQuery) -> dict:
     """Read which buttons a message currently shows.
 
     Messages carry no state of their own, so the keyboard is the only record of
-    whether a post was expanded, saved or dismissed. Recommended messages are told
-    apart from Streaming ones by their Why button.
+    whether a post was expanded or dismissed. Recommended messages are told apart
+    from Streaming ones by their Why button.
     """
-    state = {"recommended": False, "has_more": False, "saved": False, "dismissed": False}
+    state = {"recommended": False, "has_more": False, "dismissed": False}
     try:
         for row in callback.message.reply_markup.inline_keyboard:
             for btn in row:
@@ -65,8 +66,6 @@ def _keyboard_state(callback: CallbackQuery) -> dict:
                     state["recommended"] = True
                 elif data.startswith("show_more_"):
                     state["has_more"] = True
-                elif data.startswith("save_post_"):
-                    state["saved"] = btn.text.startswith("✅")
                 elif data.startswith("not_for_me_"):
                     state["dismissed"] = "Noted" in btn.text
     except (AttributeError, TypeError):
@@ -305,7 +304,9 @@ async def handle_view_posts(callback: CallbackQuery):
 async def handle_save_post(callback: CallbackQuery, session: AsyncSession):
     """Handle Save for later button callback.
 
-    Logs a 'save' activity to track user interest without affecting delivery.
+    Saves the post (one save per post; a repeat tap only refreshes it) to track user
+    interest without affecting delivery. Recommended posts no longer carry a Save
+    button, but messages sent before that change still do, so both feeds are handled.
 
     Args:
         callback: Callback query from button press
@@ -324,18 +325,18 @@ async def handle_save_post(callback: CallbackQuery, session: AsyncSession):
             await callback.answer("❌ User not found.", show_alert=True)
             return
 
-        # Log activity to activity_log table
+        # Save the post (upsert: one save row per post)
         activity_repo = PostgresActivityLogRepository(session)
         try:
-            await activity_repo.log_activity(user.id, post_id, "save")
-            logger.info(f"Logged activity: user={user.id}, post={post_id}, action=save")
+            await activity_repo.upsert_save(user.id, post_id, SAVE_SOURCE_MANUAL)
+            logger.info(f"Saved post: user={user.id}, post={post_id}, source=manual")
         except Exception as log_error:
-            logger.warning(f"Failed to log activity: {log_error}")
+            logger.warning(f"Failed to save post: {log_error}")
             # Continue - do not fail user feedback on logging error
 
         await callback.answer("🔖 Post saved for later reading!", show_alert=False)
 
-        # Update button text to "✅ Saved"
+        # Update button text to "✅ Saved" (an old recommended message drops the button)
         try:
             state = _keyboard_state(callback)
             builder = InlineKeyboardBuilder()
@@ -343,7 +344,6 @@ async def handle_save_post(callback: CallbackQuery, session: AsyncSession):
                 saved_keyboard = builder.build_recommendation_keyboard(
                     post_id,
                     expanded=not state["has_more"],
-                    saved=True,
                     dismissed=state["dismissed"],
                 )
             elif state["has_more"]:
@@ -428,7 +428,6 @@ async def handle_show_more(callback: CallbackQuery, session: AsyncSession):
             keyboard = builder.build_recommendation_keyboard(
                 post_id,
                 expanded=True,
-                saved=state["saved"],
                 dismissed=state["dismissed"],
             )
         else:
@@ -456,6 +455,14 @@ async def handle_show_more(callback: CallbackQuery, session: AsyncSession):
         except Exception as log_error:
             logger.warning(f"Failed to log activity: {log_error}")
             # Continue - do not fail user feedback on logging error
+
+        # Reading a pick in full is a strong yes (picks have no Save button). A pick
+        # already dismissed with Not for me keeps that verdict.
+        if state["recommended"] and not state["dismissed"]:
+            try:
+                await activity_repo.upsert_save(user.id, post_id, SAVE_SOURCE_MORE)
+            except Exception as save_error:
+                logger.warning(f"Failed to record More as a save: {save_error}")
 
         await callback.answer("📖 Full summary loaded", show_alert=False)
 
@@ -504,10 +511,11 @@ async def handle_why_recommended(callback: CallbackQuery, session: AsyncSession)
 
 @callback_router.callback_query(F.data.startswith("not_for_me_"))
 async def handle_not_for_me(callback: CallbackQuery, session: AsyncSession):
-    """Record that a recommended post is not wanted, and relabel the button.
+    """Record that a recommended post is not wanted, remove it from saved, relabel the button.
 
-    A strong negative signal for the next daily run. A later Save on the same post
-    overrides it (the newest verdict wins).
+    A strong negative signal for the next run. The pick's automatic save (and a More
+    save, if any) is deleted. A later Save on the same post overrides the verdict
+    (the newest verdict wins).
 
     Args:
         callback: Callback query from button press
@@ -522,24 +530,28 @@ async def handle_not_for_me(callback: CallbackQuery, session: AsyncSession):
             await callback.answer("❌ User not found.", show_alert=True)
             return
 
+        activity_repo = PostgresActivityLogRepository(session)
         try:
-            await PostgresActivityLogRepository(session).log_activity(user.id, post_id, "not_for_me")
+            await activity_repo.log_activity(user.id, post_id, "not_for_me")
         except Exception as log_error:
             logger.warning(f"Failed to log activity: {log_error}")
+        try:
+            await activity_repo.remove_save(user.id, post_id)
+        except Exception as remove_error:
+            logger.warning(f"Failed to remove the save: {remove_error}")
 
         try:
             state = _keyboard_state(callback)
             keyboard = InlineKeyboardBuilder().build_recommendation_keyboard(
                 post_id,
                 expanded=not state["has_more"],
-                saved=state["saved"],
                 dismissed=True,
             )
             await callback.message.edit_reply_markup(reply_markup=keyboard)
         except Exception as edit_error:
             logger.warning(f"Failed to update Not for me label: {edit_error}")
 
-        await callback.answer("👎 Noted — fewer posts like this.", show_alert=False)
+        await callback.answer("👎 Removed from saved — fewer posts like this.", show_alert=False)
 
     except Exception as e:
         logger.error(f"Error recording not-for-me: {e}", exc_info=True)

@@ -36,8 +36,8 @@ For each topic, the code looks at the picks sent in the last 90 days and what th
 
 | Outcome | Counts as | Weight |
 |---------|-----------|--------|
-| Save | yes | 1.0 |
-| More, with no verdict | yes | 0.3 |
+| 📖 More on the pick (saved with source `more`), or a Save tap | yes | 1.0 |
+| More, with no verdict (only on picks sent before the auto-save change) | yes | 0.3 |
 | Not for me | no | 1.0 |
 | Sent, no reaction at all, at least a day old | no | 0.2 |
 | 💡 Why only | nothing | 0 |
@@ -46,6 +46,8 @@ For each topic, the code looks at the picks sent in the last 90 days and what th
 Each weight fades with a half-life of `RECOMMENDATION_TOPIC_HALF_LIFE_DAYS` (30), so an old rejection stops counting after a while. The record is a Beta distribution: `Beta(1 + yes, 1 + no)`. A topic with no history is `Beta(1, 1)`, which is the widest possible guess.
 
 The record comes only from picks that were sent. Saves made in the Streaming topic shape the profile through the model, but they do not carry a topic label, so they do not move this record.
+
+Every sent pick is saved automatically (source `auto`), but that save is **not** a yes here: a pick nobody touched still counts as "no reaction" (0.2). If the auto-save counted, every topic that was ever shown would look liked, Thompson sampling would stop telling topics apart, and the profile would close in on itself. Picks have no Save button, so the yes for a pick is a 📖 More tap.
 
 ### The explore budget
 
@@ -75,7 +77,7 @@ It then draws a random number for each remaining offer from its topic's `Beta(1 
 
 | Reader does | Effect |
 |-------------|--------|
-| Saves an explore pick | The topic's record gains a strong yes. It wins more draws and the model sees the Save |
+| Opens an explore pick with 📖 More | The topic's record gains a strong yes. It wins more draws and the model sees the post in `<read_liked>` |
 | Taps Not for me on an explore pick | The record gains a strong no, **and** the topic goes into cooldown for `RECOMMENDATION_EXPLORE_COOLDOWN_DAYS` (30). It is not explored again, but the rest of the profile is untouched |
 | Ignores an explore pick | A very weak no. Silence is noisy, and an unfamiliar topic deserves more than one try |
 | Taps Not for me on an exploit pick | A strong no on the record. No cooldown, because the model already sees these in `<not_for_me>` |

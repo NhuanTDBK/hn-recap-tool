@@ -108,7 +108,8 @@ backend/
 - **deliveries**: Tracks which posts were sent to users
 - **conversations**: Discussion threads (for future feature)
 - **agent_calls**: Token usage tracking per LLM call
-- **recommendation_runs** / **recommendations**: One row per recommendation run and per picked post. Kept apart from `deliveries` on purpose: a `deliveries` row hides the post from Streaming. `UNIQUE (user_id, post_id)` stops a post being picked twice
+- **recommendation_runs** / **recommendations**: One row per recommendation run and per picked post. Kept apart from `deliveries` on purpose (the reaction handlers expect one `deliveries` row per Streaming post). Streaming skips every recommended post, and candidates skip every delivered post, so a post goes to one topic. `UNIQUE (user_id, post_id)` stops a post being picked twice
+- **user_activity_log**: Taps (save, not_for_me, show_more, ...). Append-only **except saves**: one `save` row per (user, post) via a partial unique index, written only through `upsert_save` / `remove_save`. `source` is `auto` (pick sent), `more` (More on a pick) or `manual` (Save tap)
 - **user_token_usage**: Aggregated daily costs per user
 
 ### Key Foreign Keys

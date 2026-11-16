@@ -134,7 +134,7 @@ async def main_async(
                 delivery_job.stats["active_users"] = 1
 
                 # Process single user
-                delivered_post_ids = await delivery_job.get_delivered_post_ids(user.id)
+                delivered_post_ids = await delivery_job.get_excluded_post_ids(user.id)
                 posts = await delivery_job.find_posts_with_summaries(user.id, delivered_post_ids)
 
                 if not posts:

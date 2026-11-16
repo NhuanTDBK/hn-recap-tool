@@ -11,18 +11,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.exploration import KIND_EXPLORE, SentPick
 from app.domain.recommendation import (
     ENGAGED_ACTIONS,
+    SAVE_SOURCE_AUTO,
     STRONG_ACTIONS,
     NewPick,
     PostBrief,
     clip,
 )
 from app.infrastructure.database.models import (
+    Delivery,
     Post,
     Recommendation,
     RecommendationRun,
     Summary,
     UserActivityLog,
 )
+from app.infrastructure.repositories.postgres.activity_log_repo import save_upsert_stmt
 
 logger = logging.getLogger(__name__)
 
@@ -43,20 +46,21 @@ class PostgresRecommendationRepository:
 
     # ------------------------------------------------------------------ taste
 
-    async def get_activity(self, user_id: int) -> list[tuple[UUID, str, datetime]]:
+    async def get_activity(self, user_id: int) -> list[tuple[UUID, str, datetime, str]]:
         """Return the user's newest taste-related activity rows.
 
         Args:
             user_id: Feed owner
 
         Returns:
-            ``(post_id, action_type, created_at)`` rows, newest first
+            ``(post_id, action_type, created_at, source)`` rows, newest first
         """
         stmt = (
             select(
                 UserActivityLog.post_id,
                 UserActivityLog.action_type,
                 UserActivityLog.created_at,
+                UserActivityLog.source,
             )
             .where(
                 UserActivityLog.user_id == user_id,
@@ -66,7 +70,7 @@ class PostgresRecommendationRepository:
             .limit(ACTIVITY_ROW_LIMIT)
         )
         result = await self.session.execute(stmt)
-        return [(r[0], r[1], r[2]) for r in result.all()]
+        return [(r[0], r[1], r[2], r[3]) for r in result.all()]
 
     async def get_posts_with_summaries(
         self, user_id: int, post_ids: list[UUID]
@@ -161,8 +165,12 @@ class PostgresRecommendationRepository:
         """Build the query for today's candidate posts.
 
         Candidates have a summary for this feed created since ``cutoff`` and are live,
-        crawled stories. Posts already saved, rejected or recommended are left out, as
-        are video posts, which never have a usable summary.
+        crawled stories. Posts already saved, rejected, recommended or delivered to
+        Streaming are left out, as are video posts, which never have a usable summary.
+
+        Leaving out delivered posts keeps each post in one topic. Without it, a run
+        after a failed one (failed runs store no run row, so the window reaches back)
+        or a post summarized again could recommend a post Streaming already showed.
         """
         decided = select(UserActivityLog.post_id).where(
             UserActivityLog.user_id == user_id,
@@ -171,6 +179,7 @@ class PostgresRecommendationRepository:
         recommended = select(Recommendation.post_id).where(
             Recommendation.user_id == user_id
         )
+        delivered = select(Delivery.post_id).where(Delivery.user_id == user_id)
 
         return (
             select(Post, Summary.summary_text)
@@ -185,6 +194,7 @@ class PostgresRecommendationRepository:
                 ~Post.title.ilike("%[video]%"),
                 ~Post.id.in_(decided),
                 ~Post.id.in_(recommended),
+                ~Post.id.in_(delivered),
             )
             .order_by(Post.score.desc(), Summary.created_at.desc())
             .limit(
@@ -366,12 +376,20 @@ class PostgresRecommendationRepository:
         )
 
     async def mark_sent(self, rec_id: UUID, message_id: int) -> None:
-        """Record that a pick reached Telegram. Committed at once so a crash cannot resend it."""
+        """Record that a pick reached Telegram, and save the post for the reader.
+
+        The save has source ``auto``: it keeps the post in Saved but is not taste
+        (an untouched pick still reads as ignored). Both are committed together and at
+        once, so a crash can neither resend the pick nor leave it sent but unsaved.
+        """
         rec = await self.session.get(Recommendation, rec_id)
         if rec is None:
             return
         rec.message_id = message_id
         rec.sent_at = datetime.now(timezone.utc)
+        await self.session.execute(
+            save_upsert_stmt(rec.user_id, rec.post_id, SAVE_SOURCE_AUTO)
+        )
         await self.session.commit()
 
     async def get_reason(self, user_id: int, post_id: UUID) -> str | None:

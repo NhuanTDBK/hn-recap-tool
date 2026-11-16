@@ -327,9 +327,22 @@ class Conversation(Base):
 
 
 class UserActivityLog(Base):
-    """Append-only log of user interactions: rating summaries and saving posts."""
+    """Log of user interactions: rating summaries, saving and reacting to posts.
+
+    Append-only, except for ``save`` rows: there is at most one per (user, post),
+    upserted when a post is saved and deleted when the reader taps Not for me.
+    """
 
     __tablename__ = "user_activity_log"
+    __table_args__ = (
+        Index(
+            "uq_activity_log_save_user_post",
+            "user_id",
+            "post_id",
+            unique=True,
+            postgresql_where=text("action_type = 'save'"),
+        ),
+    )
 
     # Primary key
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -339,7 +352,9 @@ class UserActivityLog(Base):
     post_id = Column(UUID(as_uuid=True), ForeignKey("posts.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Activity details
-    action_type = Column(String(20), nullable=False, index=True)  # "rate_up", "rate_down", "save"
+    action_type = Column(String(20), nullable=False, index=True)  # "rate_up", "rate_down", "save", ...
+    # For saves: "manual" (Save tapped), "more" (More tapped on a pick), "auto" (pick sent)
+    source = Column(String(10), nullable=False, default="manual", server_default="manual")
 
     # Timestamp
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now(), index=True)

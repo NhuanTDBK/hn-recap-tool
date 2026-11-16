@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     recommendation_min_saves: int = 5  # fewer saves than this: skip, there is no taste to learn
     recommendation_lookback_hours: int = 36  # candidate window, wider than a day to survive a missed run
     recommendation_ignored_days: int = 14  # how far back unreacted picks count as a weak negative
+    recommendation_step_timeout_seconds: int = 600  # the pipeline gives up on recommend after this and delivers Streaming
     # Exploration: mix picks outside the reader's profile into the hourly run (docs/recommendation-exploration.md)
     recommendation_explore_enabled: bool = False
     recommendation_explore_ratio: float = 0.2  # share of all picks that explore; raised automatically while the record is thin

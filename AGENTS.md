@@ -102,8 +102,8 @@ python scripts/run_bot.py                        # Start Telegram bot
 
 1. **Ingest Pipeline**: HN API → PostgreSQL + RocksDB (hourly)
 2. **Summarization Pipeline**: Posts → OpenAI Agents → Summaries (every 30 min)
-3. **Delivery Pipeline**: Summaries → Telegram Bot → Users (scheduled)
-4. **Recommendation Pipeline**: Saves + new summaries → OpenAI Agent → picks in their own forum topic (hourly, see [docs/recommendations.md](docs/recommendations.md))
+3. **Recommendation Pipeline**: Saves + new summaries → OpenAI Agent → picks in their own forum topic, auto-saved (hourly, runs **before** delivery, see [docs/recommendations.md](docs/recommendations.md))
+4. **Delivery Pipeline**: Summaries → Telegram Bot → Users (Streaming topic; skips posts that were recommended)
 5. **Discussion Flow**: User ↔ Bot ↔ OpenAI (future)
 
 ## AI Agents
@@ -335,7 +335,7 @@ Schedule these scripts:
 - `trigger_posts_collection.py` - Hourly (collect HN posts)
 - `run_personalized_summarization.py` - Every 30 min (generate summaries)
 - `run_delivery_pipeline.py` - User-scheduled (deliver summaries)
-- `run_recommendations.py` - Runs as step 5 of the hourly pipeline in `run_scheduler.py` (same schedule as the summaries) when `RECOMMENDATION_ENABLED=true`; do not add a separate cron
+- `run_recommendations.py` - Runs as step 4 of the hourly pipeline in `run_scheduler.py`, before Streaming delivery (step 5), when `RECOMMENDATION_ENABLED=true`; do not add a separate cron
 
 ## Contributing
 

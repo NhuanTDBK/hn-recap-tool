@@ -162,7 +162,7 @@ class _OutcomeLookup:
     """``outcome_of`` with the bucket sets built once, not per pick."""
 
     def __init__(self, buckets: "ActivityBuckets"):
-        self.saved = set(buckets.saved_ids)
+        self.saved = set(buckets.liked_ids)  # a Save tap or More on a pick
         self.rejected = set(buckets.not_for_me_ids)
         self.opened = set(buckets.opened_ids)
         self.engaged = buckets.engaged_ids

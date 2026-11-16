@@ -164,9 +164,11 @@ class FakeRepo:
         return rows
 
     async def mark_sent(self, rec_id, message_id):
+        # Like the real repo, sending a pick also saves it with source "auto".
         for r in self.recs:
             if r.id == rec_id:
                 r.message_id, r.sent_at = message_id, NOW
+                self.activity.append((r.post_id, "save", NOW, "auto"))
 
     async def get_posts_with_summaries(self, user_id, post_ids):
         return {i: (self.posts[i], "summary") for i in post_ids if i in self.posts}
@@ -539,8 +541,75 @@ async def test_signal_counts_reported():
     uc, _, _, _ = make()
     stats = await uc.run(USER, now=NOW, dry_run=True)
 
-    assert stats["signals"] == {"saved": 6, "not_for_me": 0, "opened": 0, "ignored": 0}
+    assert stats["signals"] == {
+        "saved": 6,
+        "read_liked": 0,
+        "not_for_me": 0,
+        "opened": 0,
+        "ignored": 0,
+    }
     assert stats["candidate_count"] == 5
+
+
+# ---------------------------------------------------------- save sources
+
+
+@pytest.mark.asyncio
+async def test_sent_picks_are_auto_saved():
+    uc, repo, _, _ = make()
+    await uc.run(USER, now=NOW)
+
+    auto = [a for a in repo.activity if len(a) > 3 and a[3] == "auto"]
+    assert {a[0] for a in auto} == {r.post_id for r in repo.recs if r.sent_at}
+
+
+@pytest.mark.asyncio
+async def test_an_auto_saved_untouched_pick_still_reads_as_ignored():
+    repo = FakeRepo()
+    pid = uuid4()
+    repo.briefs[pid] = PostBrief(pid, 3000, "Sent pick", None, 1, "")
+    repo.sent_ids = [pid]
+    repo.activity.append((pid, "save", NOW - timedelta(days=2), "auto"))
+    uc, _, _, ranker = make(repo=repo)
+
+    stats = await uc.run(USER, now=NOW, dry_run=True)
+
+    assert [p.post_id for p in ranker.last_signals.ignored] == [pid]
+    assert pid not in {p.post_id for p in ranker.last_signals.saved}
+    assert stats["signals"]["saved"] == 6  # the auto save is not a yes
+
+
+@pytest.mark.asyncio
+async def test_more_on_a_pick_is_a_yes_in_its_own_capped_list():
+    repo = FakeRepo()
+    liked = []
+    for i in range(60):
+        pid = uuid4()
+        repo.briefs[pid] = PostBrief(pid, 4000 + i, f"Read {i}", None, 1, "")
+        repo.activity.append((pid, "save", NOW - timedelta(hours=3, minutes=i), "more"))
+        liked.append(pid)
+    uc, _, _, ranker = make(repo=repo)
+
+    stats = await uc.run(USER, now=NOW, dry_run=True)
+
+    signals = ranker.last_signals
+    assert [p.post_id for p in signals.read_liked] == liked[:50]  # newest first, capped
+    assert len(signals.saved) == 6  # Save taps are not crowded out
+    assert signals.saved_total == 66
+    assert stats["signals"]["read_liked"] == 50
+
+
+@pytest.mark.asyncio
+async def test_too_few_saves_ignores_auto_saves():
+    repo = FakeRepo(n_saves=2)
+    for _ in range(10):
+        repo.activity.append((uuid4(), "save", NOW - timedelta(days=1), "auto"))
+    uc, _, _, ranker = make(repo=repo)
+
+    stats = await uc.run(USER, now=NOW)
+
+    assert stats["status"] == "too_few_saves"
+    assert ranker.calls == 0
 
 
 # --------------------------------------------------------------------- dry run

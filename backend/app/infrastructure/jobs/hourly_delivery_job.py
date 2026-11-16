@@ -3,7 +3,8 @@
 This job:
 1. Finds all active users
 2. Gets posts with summaries for each user (already generated)
-3. Filters out already-delivered posts
+3. Filters out already-delivered posts, and posts sent to the Recommended topic
+   (each post goes to one topic; the recommend step runs first in the pipeline)
 4. Delivers summaries via Telegram
 5. Tracks delivery statistics
 
@@ -22,7 +23,13 @@ from typing import List, Optional
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.infrastructure.database.models import Delivery, Post, Summary, User
+from app.infrastructure.database.models import (
+    Delivery,
+    Post,
+    Recommendation,
+    Summary,
+    User,
+)
 from app.infrastructure.repositories.postgres.delivery_repo import (
     PostgresDeliveryRepository,
 )
@@ -102,6 +109,37 @@ class HourlyDeliveryJob:
         except Exception as e:
             logger.warning(f"Failed to get delivered posts for user {user_id}: {e}")
             return set()
+
+    async def get_recommended_post_ids(self, user_id: int) -> set:
+        """Get set of post IDs picked for the user's Recommended topic, sent or not.
+
+        Unsent picks are included: the next recommend run resends them. A pick that
+        is never sent is deleted after a day and then falls back to Streaming.
+
+        Args:
+            user_id: User ID
+
+        Returns:
+            Set of recommended post IDs
+        """
+        try:
+            stmt = select(Recommendation.post_id).where(Recommendation.user_id == user_id)
+            result = await self.db_session.execute(stmt)
+            return {row[0] for row in result.fetchall()}
+        except Exception as e:
+            logger.warning(f"Failed to get recommended posts for user {user_id}: {e}")
+            return set()
+
+    async def get_excluded_post_ids(self, user_id: int) -> set:
+        """Get post IDs Streaming must skip: already delivered, or recommended instead.
+
+        Args:
+            user_id: User ID
+
+        Returns:
+            Set of post IDs to leave out
+        """
+        return await self.get_delivered_post_ids(user_id) | await self.get_recommended_post_ids(user_id)
 
     async def find_posts_with_summaries(
         self, user_id: int, exclude_post_ids: set
@@ -223,9 +261,9 @@ class HourlyDeliveryJob:
                 logger.info(f"[{idx}/{len(users)}] Processing user {user.id}")
 
                 try:
-                    # Get already delivered posts
-                    delivered_post_ids = await self.get_delivered_post_ids(user.id)
-                    logger.debug(f"User {user.id} already has {len(delivered_post_ids)} delivered posts")
+                    # Skip posts already delivered, or sent to the Recommended topic instead
+                    delivered_post_ids = await self.get_excluded_post_ids(user.id)
+                    logger.debug(f"User {user.id} has {len(delivered_post_ids)} delivered or recommended posts")
 
                     # Find posts with summaries
                     posts = await self.find_posts_with_summaries(user.id, delivered_post_ids)

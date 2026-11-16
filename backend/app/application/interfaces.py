@@ -431,6 +431,30 @@ class ActivityLogRepository(ABC):
         """
         pass
 
+    @abstractmethod
+    async def upsert_save(self, user_id: int, post_id: str, source: str = "manual") -> None:
+        """Save a post, keeping one save per (user, post).
+
+        Args:
+            user_id: Feed owner
+            post_id: Post being saved
+            source: ``manual`` (Save tapped), ``more`` (More on a pick) or ``auto`` (pick sent)
+        """
+        pass
+
+    @abstractmethod
+    async def remove_save(self, user_id: int, post_id: str) -> bool:
+        """Remove a post from the user's saves.
+
+        Args:
+            user_id: Feed owner
+            post_id: Post to remove
+
+        Returns:
+            True if a save was removed
+        """
+        pass
+
 
 # External Service Interfaces
 

@@ -485,41 +485,34 @@ class InlineKeyboardBuilder:
         self,
         post_id: str,
         expanded: bool = False,
-        saved: bool = False,
         dismissed: bool = False,
     ) -> Dict[str, Any]:
         """Build the inline keyboard for a recommended post.
 
-        Layout:
-        - [ 📖 More ] [ 🔖 Save ]
-        - [ 💡 Why ] [ 👎 Not for me ]
+        A recommended post is saved automatically when sent, so it has no Save button;
+        Not for me removes it from saved.
+
+        Layout: [ 📖 More ] [ 💡 Why ] [ 👎 Not for me ]
 
         Args:
             post_id: Post ID (UUID string)
             expanded: True after More was tapped (the More button is dropped)
-            saved: True after Save was tapped (shows ✅ Saved)
             dismissed: True after Not for me was tapped (shows 👎 Noted)
 
         Returns:
             Keyboard dict for aiogram InlineKeyboardMarkup
         """
-        top = []
+        row = []
         if not expanded:
-            top.append({"text": "📖 More", "callback_data": f"show_more_{post_id}"})
-        top.append(
-            {
-                "text": "✅ Saved" if saved else "🔖 Save",
-                "callback_data": f"save_post_{post_id}",
-            }
-        )
-        bottom = [
-            {"text": "💡 Why", "callback_data": f"why_rec_{post_id}"},
+            row.append({"text": "📖 More", "callback_data": f"show_more_{post_id}"})
+        row.append({"text": "💡 Why", "callback_data": f"why_rec_{post_id}"})
+        row.append(
             {
                 "text": "👎 Noted" if dismissed else "👎 Not for me",
                 "callback_data": f"not_for_me_{post_id}",
-            },
-        ]
-        return {"inline_keyboard": [top, bottom]}
+            }
+        )
+        return {"inline_keyboard": [row]}
 
     def build_batch_keyboard(self) -> Dict[str, Any]:
         """Build keyboard for batch header message.

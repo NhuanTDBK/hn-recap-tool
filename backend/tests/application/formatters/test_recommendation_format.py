@@ -70,9 +70,13 @@ def test_default_recommendation_keyboard_layout():
     pid = str(uuid4())
     kb = InlineKeyboardBuilder().build_recommendation_keyboard(pid)
 
+    # Picks are saved automatically when sent, so there is no Save button.
     assert buttons(kb) == [
-        [("📖 More", f"show_more_{pid}"), ("🔖 Save", f"save_post_{pid}")],
-        [("💡 Why", f"why_rec_{pid}"), ("👎 Not for me", f"not_for_me_{pid}")],
+        [
+            ("📖 More", f"show_more_{pid}"),
+            ("💡 Why", f"why_rec_{pid}"),
+            ("👎 Not for me", f"not_for_me_{pid}"),
+        ],
     ]
 
 
@@ -80,22 +84,28 @@ def test_expanded_drops_more_only():
     pid = str(uuid4())
     kb = InlineKeyboardBuilder().build_recommendation_keyboard(pid, expanded=True)
 
-    assert [t for row in buttons(kb) for t, _ in row] == [
-        "🔖 Save",
-        "💡 Why",
-        "👎 Not for me",
-    ]
+    assert [t for row in buttons(kb) for t, _ in row] == ["💡 Why", "👎 Not for me"]
 
 
-def test_saved_and_dismissed_relabel_buttons():
+def test_no_save_button_in_any_state():
     pid = str(uuid4())
-    kb = InlineKeyboardBuilder().build_recommendation_keyboard(
-        pid, saved=True, dismissed=True
-    )
+    builder = InlineKeyboardBuilder()
+    for expanded in (False, True):
+        for dismissed in (False, True):
+            kb = builder.build_recommendation_keyboard(
+                pid, expanded=expanded, dismissed=dismissed
+            )
+            assert not any(
+                d.startswith("save_post_") for row in buttons(kb) for _, d in row
+            )
+
+
+def test_dismissed_relabels_not_for_me():
+    pid = str(uuid4())
+    kb = InlineKeyboardBuilder().build_recommendation_keyboard(pid, dismissed=True)
 
     labels = [t for row in buttons(kb) for t, _ in row]
-    assert "✅ Saved" in labels and "👎 Noted" in labels
-    assert "🔖 Save" not in labels and "👎 Not for me" not in labels
+    assert "👎 Noted" in labels and "👎 Not for me" not in labels
 
 
 def test_callback_data_fits_telegrams_64_byte_limit():
