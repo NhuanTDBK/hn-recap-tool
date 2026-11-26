@@ -10,6 +10,9 @@ a "Blogs" forum topic in the Telegram group. It is separate from the Hacker News
 |-----|------|----------------|
 | `anthropic-research` | anthropic.com/research | JSON listing, post pages over HTTP |
 | `meta-ai-blog` | ai.meta.com/blog | Headless Chrome |
+| `meta-engineering` | engineering.fb.com | RSS feed, post pages over HTTP |
+| `openai-developers` | developers.openai.com/blog | Listing and post pages over HTTP. Cards show no year, so it is worked out from their order |
+| `google-research` | research.google/blog | RSS feed, post pages over HTTP |
 
 ## How a run works
 
@@ -49,8 +52,10 @@ Ask Claude Code to add it ("watch https://example.com/blog"). The `add-blog-sour
 (`.claude/skills/add-blog-source/SKILL.md`) probes the page, writes the adapter and its test, and checks it with a dry
 run.
 
-By hand: write a module in `backend/app/infrastructure/blog_sources/sites/` that subclasses `ApiBlogSource` or
-`BrowserBlogSource`, implement `listing_url` and `parse_listing`, and add it to `registry.py`.
+By hand: write a module in `backend/app/infrastructure/blog_sources/sites/` and add it to `registry.py`. For a site
+with an RSS feed of its posts, subclass `FeedBlogSource` and set `feed_url`. Otherwise subclass `ApiBlogSource` (JSON),
+`HttpBlogSource` (plain HTML) or `BrowserBlogSource` (headless Chrome), and implement `listing_url` and
+`parse_listing`.
 
 ## Operations
 

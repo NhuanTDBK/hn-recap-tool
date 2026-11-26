@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Engineering at Meta</title>
+	<atom:link href="https://engineering.fb.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://engineering.fb.com/</link>
+	<description>Engineering at Meta Blog</description>
+	<lastBuildDate>Fri, 20 Nov 2026 20:54:01 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+<site xmlns="com-wordpress:feed-additions:1">147945108</site>	<item>
+		<title>How Meta Uses AI Agents to Scale ML Innovations Across Ads Ranking Models</title>
+		<link>https://engineering.fb.com/2026/11/18/ml-applications/ai-agents-to-scale-ml-innovations-across-ads-ranking-models/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Wed, 18 Nov 2026 17:00:00 +0000</pubDate>
+				<category><![CDATA[DevInfra]]></category>
+		<category><![CDATA[ML Applications]]></category>
+		<guid isPermaLink="false">https://engineering.fb.com/?p=25068</guid>
+
+					<description><![CDATA[<p>Our previous post in this series introduced the Ranking Engineer Agent (REA), an autonomous system that generates hypotheses, designs experiments, and proves new machine learning (ML) techniques on ads ranking models.  Now, we’re sharing how we propagate ranking model improvements like architectural advancements and training optimizations efficiently across a large and diverse fleet of ads [...]</p>
+<p><a class="btn btn-secondary understrap-read-more-link" href="https://engineering.fb.com/2026/11/18/ml-applications/ai-agents-to-scale-ml-innovations-across-ads-ranking-models/">Read More...</a></p>
+<p>The post <a href="https://engineering.fb.com/2026/11/18/ml-applications/ai-agents-to-scale-ml-innovations-across-ads-ranking-models/">How Meta Uses AI Agents to Scale ML Innovations Across Ads Ranking Models</a> appeared first on <a href="https://engineering.fb.com">Engineering at Meta</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[<p>Trimmed.</p>]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">25068</post-id>	</item>
+<item>
+		<title>Cuttlefish on Mac: Running Android&#8217;s Virtual Device Framework Natively on Apple Silicon</title>
+		<link>https://engineering.fb.com/2026/11/13/android/cuttlefish-on-mac/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Fri, 13 Nov 2026 17:00:39 +0000</pubDate>
+				<category><![CDATA[Android]]></category>
+		<guid isPermaLink="false">https://engineering.fb.com/?p=25047</guid>
+
+					<description><![CDATA[<p>How Meta's Reality Labs brought Cuttlefish and its QEMU backend to macOS and Apple silicon. [...]</p>
+<p><a class="btn btn-secondary understrap-read-more-link" href="https://engineering.fb.com/2026/11/13/android/cuttlefish-on-mac/">Read More...</a></p>
+<p>The post <a href="https://engineering.fb.com/2026/11/13/android/cuttlefish-on-mac/">Cuttlefish on Mac: Running Android&#8217;s Virtual Device Framework Natively on Apple Silicon</a> appeared first on <a href="https://engineering.fb.com">Engineering at Meta</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[<p>Trimmed.</p>]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">25047</post-id>	</item>
+<item>
+		<title>Intelligent Delivery: Making Every Unit of Compute Serve Better Ads</title>
+		<link>https://engineering.fb.com/2026/11/11/ml-applications/intelligent-delivery-serve-better-ads/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Wed, 11 Nov 2026 17:00:38 +0000</pubDate>
+				<category><![CDATA[ML Applications]]></category>
+		<guid isPermaLink="false">https://engineering.fb.com/?p=25010</guid>
+
+					<description><![CDATA[<p>Ads ranking models are growing toward LLM scale faster than the hardware to run them can keep up. An extra unit of compute has more impact on some ad requests, models, and chips than on others. The challenge is deciding where to allocate it to get the best outcome for the entire system. We built [...]</p>
+<p><a class="btn btn-secondary understrap-read-more-link" href="https://engineering.fb.com/2026/11/11/ml-applications/intelligent-delivery-serve-better-ads/">Read More...</a></p>
+<p>The post <a href="https://engineering.fb.com/2026/11/11/ml-applications/intelligent-delivery-serve-better-ads/">Intelligent Delivery: Making Every Unit of Compute Serve Better Ads</a> appeared first on <a href="https://engineering.fb.com">Engineering at Meta</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[<p>Trimmed.</p>]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">25010</post-id>	</item>
+</channel>
+</rss>

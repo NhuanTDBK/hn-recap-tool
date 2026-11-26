@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Inspect a blog listing page before writing its crawler.
 
-Loads the page in headless Chrome and reports whether it has a JSON listing, which
-links look like posts, and whether those are already in the plain HTTP response.
+Loads the page in headless Chrome and reports the RSS or Atom feeds it names, whether
+it has a JSON listing, which links look like posts, and whether those are already in the plain HTTP response.
 
 Usage:
     python scripts/probe_blog_source.py https://example.com/blog/ --out /tmp/probe
@@ -41,6 +41,22 @@ def find_post_lists(data, path: str = "$"):
             yield path, objects
         for index, item in enumerate(data[:3]):
             yield from find_post_lists(item, f"{path}[{index}]")
+
+
+def feed_links(html: str, listing_url: str) -> list[str]:
+    """RSS and Atom feeds named by the page, as links or ``<link rel="alternate">``."""
+    found = []
+    for tag in BeautifulSoup(html, "html.parser").find_all(["link", "a"], href=True):
+        kind = (tag.get("type") or "").lower()
+        url = urljoin(listing_url, tag["href"])
+        path = urlparse(url).path.rstrip("/").lower()
+        if (
+            "rss" in kind
+            or "atom+xml" in kind
+            or path.endswith(("/rss", "/feed", ".rss"))
+        ):
+            found.append(url)
+    return list(dict.fromkeys(found))
 
 
 def post_links(html: str, listing_url: str) -> dict[str, str]:
@@ -91,6 +107,10 @@ async def probe(url: str, out: Path) -> None:
         f"Headless Chrome: {len(capture.html)} chars, {len(soup.find_all('article'))} <article>, "
         f"{len(soup.select('time[datetime]'))} <time datetime>, {len(json_ld)} JSON-LD blocks"
     )
+
+    print("\nFeeds named by the page:")
+    for feed in feed_links(capture.html, url) or ["none"]:
+        print(f"  {feed}")
 
     print("\nJSON responses that look like post lists:")
     found = 0

@@ -26,16 +26,22 @@ once: `.venv/bin/python -m playwright install --only-shell chromium`.
 
 Read the report:
 
+- **An RSS feed that lists the blog's posts** → use it (`FeedBlogSource`). Open it and check that the newest posts on
+  the page are in it: a site-wide feed can leave the blog out. Prefer a feed to any other method.
 - **JSON responses that look like post lists** → use that endpoint (`ApiBlogSource`). Open the saved sample, and
   request the endpoint with `curl` to confirm it works without cookies and to learn how it pages.
-- No usable JSON → read the page with headless Chrome (`BrowserBlogSource`). Open `rendered.html`.
+- No usable feed or JSON, but the post links are marked `raw` → parse the plain HTML (`HttpBlogSource`). Open
+  `raw.html`.
+- Otherwise read the page with headless Chrome (`BrowserBlogSource`). Open `rendered.html`.
 - The user may already know the endpoint (for example `.../listing/research/default/1`). Prefer it.
 
 ## 2. Write `backend/app/infrastructure/blog_sources/sites/<site>.py`
 
-Copy the closer example:
+Copy the closest example:
 
+- RSS: `sites/google_research.py` (only `feed_url` and `article_selector`; skip the two methods below)
 - API: `sites/anthropic.py`
+- Plain HTML: `sites/openai_developers.py`
 - Headless Chrome: `sites/meta_ai.py`
 
 Set `key` (lowercase with hyphens; **never rename it later**, or every post looks new) and `name` (shown in

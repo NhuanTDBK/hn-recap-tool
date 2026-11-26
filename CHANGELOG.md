@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 - Blog watcher: a daily crawl of company blogs (Anthropic research, Meta AI), one summary per new post, sent to a "Blogs" forum topic. Off until `BLOG_WATCHER_ENABLED=true`. Needs migration `20261126001` and headless Chromium (in the Docker image). See `docs/blog-watcher.md`
 - `add-blog-source` skill to add a crawler for another site
+- Blog sources Engineering at Meta, OpenAI Developers and Google Research, with a reusable RSS base class
 
 ---
 

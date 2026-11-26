@@ -5,7 +5,14 @@ from functools import partial
 
 from app.infrastructure.blog_sources.base import BaseBlogSource
 from app.infrastructure.blog_sources.sites.anthropic import AnthropicSource
+from app.infrastructure.blog_sources.sites.google_research import GoogleResearchSource
 from app.infrastructure.blog_sources.sites.meta_ai import MetaAIBlogSource
+from app.infrastructure.blog_sources.sites.meta_engineering import (
+    MetaEngineeringSource,
+)
+from app.infrastructure.blog_sources.sites.openai_developers import (
+    OpenAIDevelopersSource,
+)
 from app.infrastructure.services.enhanced_content_extractor import (
     EnhancedContentExtractor,
 )
@@ -14,6 +21,9 @@ from app.infrastructure.services.headless_browser import HeadlessBrowser
 SOURCES: dict[str, Callable[..., BaseBlogSource]] = {
     "anthropic-research": partial(AnthropicSource, section="research"),
     "meta-ai-blog": MetaAIBlogSource,
+    "meta-engineering": MetaEngineeringSource,
+    "openai-developers": OpenAIDevelopersSource,
+    "google-research": GoogleResearchSource,
 }
 
 
