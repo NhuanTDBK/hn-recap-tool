@@ -99,6 +99,18 @@ class Settings(BaseSettings):
     recommendation_explore_cooldown_days: int = 30  # days a rejected explore topic is left alone
     recommendation_topic_half_life_days: int = 30  # days for a topic outcome's weight to halve
 
+    # Blog watcher: a daily crawl of company blogs, sent to its own forum topic (docs/blog-watcher.md)
+    blog_watcher_enabled: bool = False  # registers the daily job in run_scheduler.py
+    telegram_blog_topic_id: Optional[int] = None  # forum topic for blog posts; unset = nothing is sent
+    blog_watcher_sources: str = ""  # comma-separated source keys; empty = every registered source
+    blog_watcher_hour: int = 8  # local hour of the daily run (it starts at half past)
+    blog_watcher_timezone: str = "Asia/Ho_Chi_Minh"
+    blog_watcher_max_age_days: int = 7  # older posts are saved but never summarized or sent
+    blog_watcher_max_pages: int = 1  # listing pages read per source; a next page only if all of this one is new
+    blog_watcher_max_new_per_source: int = 30  # ceiling on new posts saved per source per run
+    blog_watcher_timeout_seconds: int = 1200  # the scheduler gives up on a run after this
+    blog_summary_model: Optional[str] = None  # None = the app-wide OPENAI_MODEL
+
     # Telegram message formatting
     telegram_full_summary_max_length: int = 4000  # Show More cap; under Telegram's 4096 to leave room for title/links
 

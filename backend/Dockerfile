@@ -28,6 +28,11 @@ RUN uv export --frozen --no-hashes -o /tmp/requirements.txt && \
     grep -v "^-e " /tmp/requirements.txt > /tmp/requirements-filtered.txt && \
     pip install --no-cache-dir -r /tmp/requirements-filtered.txt
 
+# Headless Chromium for the blog watcher, in a shared path so the non-root user can run it
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN python -m playwright install --with-deps --only-shell chromium && \
+    rm -rf /var/lib/apt/lists/*
+
 # Stage 3: Development (same deps, different entrypoint)
 FROM dependencies AS development
 

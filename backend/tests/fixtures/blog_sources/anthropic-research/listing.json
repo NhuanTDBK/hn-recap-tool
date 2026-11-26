@@ -1,0 +1,41 @@
+{
+  "posts": [
+    {
+      "_id": "article-1",
+      "publishedOn": "2026-11-25",
+      "linkedUrl": null,
+      "slug": {"_type": "slug", "current": "migrating-api-to-rust"},
+      "title": "Migrating the API to Rust ",
+      "summary": "How the migration went.",
+      "seoDescription": "SEO text that loses to summary.",
+      "topicTag": {"name": "Engineering", "topic": "engineering"}
+    },
+    {
+      "_id": "article-2",
+      "publishedOn": "2026-06-08",
+      "linkedUrl": null,
+      "slug": {"_type": "slug", "current": "n-days"},
+      "title": "Measuring LLMs’ impact on N-day exploits",
+      "summary": null,
+      "seoDescription": "Only the SEO text.",
+      "topicTag": null
+    },
+    {
+      "_id": "article-3",
+      "publishedOn": "2026-05-22",
+      "linkedUrl": "https://example.org/paper",
+      "slug": {"_type": "slug", "current": "exploit-evals"},
+      "title": "A paper published elsewhere",
+      "summary": null,
+      "seoDescription": null
+    },
+    {
+      "_id": "article-4",
+      "publishedOn": "2026-05-01",
+      "linkedUrl": null,
+      "slug": null,
+      "title": "No link at all"
+    }
+  ],
+  "hasNextPage": true
+}

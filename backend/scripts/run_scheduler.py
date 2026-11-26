@@ -18,6 +18,9 @@ Each step is called from its existing script module. One APScheduler trigger
 (CronTrigger minute=0) fires the whole pipeline. Individual steps fail
 independently so a crawl failure doesn't block delivery of already-ready content.
 
+A second job, separate from the pipeline, runs the blog watcher once a day when
+BLOG_WATCHER_ENABLED=true (docs/blog-watcher.md).
+
 Usage:
     python scripts/run_scheduler.py
 """
@@ -39,6 +42,8 @@ from sqlalchemy.orm import sessionmaker
 from app.infrastructure.config.settings import settings
 from scripts.crawl_and_store import HNCrawler
 from scripts.crawl_and_store import run_once as crawl_run_once
+from scripts.run_blog_watcher import FAILURE_STATUSES as BLOG_WATCHER_FAILURES
+from scripts.run_blog_watcher import main_async as watch_blogs
 from scripts.run_delivery_daemon import main_async as deliver
 from scripts.run_personalized_summarization import main_async as summarize
 from scripts.run_recommendations import FAILURE_STATUSES as RECOMMENDATION_FAILURES
@@ -162,6 +167,54 @@ async def deliver_step() -> None:
         logger.exception("[5/5] Delivery failed")
 
 
+async def blog_watcher_step() -> None:
+    """Crawl the watched blogs and send new posts. A failure is logged, never raised."""
+    logger.info("[blogs] Running the blog watcher...")
+    timeout = settings.blog_watcher_timeout_seconds
+    try:
+        stats = await asyncio.wait_for(watch_blogs(), timeout=timeout)
+    except TimeoutError:
+        logger.error("[blogs] Blog watcher timed out after %ss", timeout)
+        return
+    except Exception:
+        logger.exception("[blogs] Blog watcher crashed")
+        return
+    status = stats.get("status")
+    logger.log(
+        logging.ERROR if status in BLOG_WATCHER_FAILURES else logging.INFO,
+        "[blogs] Blog watcher — %s (new=%s, summarized=%s, sent=%s)",
+        status,
+        stats.get("new_posts", 0),
+        stats.get("summarized", 0),
+        stats.get("sent", 0),
+    )
+
+
+def add_blog_watcher_job(scheduler: AsyncIOScheduler) -> None:
+    """Register the daily blog watcher when it is enabled."""
+    if not settings.blog_watcher_enabled:
+        return
+    scheduler.add_job(
+        blog_watcher_step,
+        trigger=CronTrigger(
+            hour=settings.blog_watcher_hour,
+            minute=30,
+            timezone=settings.blog_watcher_timezone,
+        ),
+        id="hn_pal_blog_watcher",
+        name="Daily Blog Watcher",
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3600,
+        replace_existing=True,
+    )
+    logger.info(
+        "Blog watcher runs daily at %02d:30 %s",
+        settings.blog_watcher_hour,
+        settings.blog_watcher_timezone,
+    )
+
+
 async def main() -> None:
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -182,6 +235,7 @@ async def main() -> None:
         max_instances=1,
         replace_existing=True,
     )
+    add_blog_watcher_job(scheduler)
     scheduler.start()
     logger.info(
         "Scheduler started — pipeline fires every hour at :00 UTC (recommendations: %s)",

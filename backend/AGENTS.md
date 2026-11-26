@@ -70,6 +70,10 @@ python scripts/run_bot.py
 # Recommendations: preview only (one LLM call, sends nothing), then a real run
 python scripts/run_recommendations.py --dry-run
 python scripts/run_recommendations.py
+
+# Blog watcher: check the crawlers (no database, LLM or Telegram), then a real run
+python scripts/run_blog_watcher.py --dry-run
+python scripts/run_blog_watcher.py
 ```
 
 The scheduler (`scripts/run_scheduler.py`) runs recommendations on its own when `RECOMMENDATION_ENABLED=true`. See [../docs/recommendations.md](../docs/recommendations.md).
@@ -111,6 +115,7 @@ backend/
 - **recommendation_runs** / **recommendations**: One row per recommendation run and per picked post. Kept apart from `deliveries` on purpose (the reaction handlers expect one `deliveries` row per Streaming post). Streaming skips every recommended post, and candidates skip every delivered post, so a post goes to one topic. `UNIQUE (user_id, post_id)` stops a post being picked twice
 - **user_activity_log**: Taps (save, not_for_me, show_more, ...). Append-only **except saves**: one `save` row per (user, post) via a partial unique index, written only through `upsert_save` / `remove_save`. `source` is `auto` (pick sent), `more` (More on a pick) or `manual` (Save tap)
 - **user_token_usage**: Aggregated daily costs per user
+- **blog_posts**: Posts from watched company blogs, with their text (not in RocksDB), summary and delivery status. `UNIQUE (source, external_id)` stops a post being crawled twice. Unrelated to `posts`
 
 ### Key Foreign Keys
 

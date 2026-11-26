@@ -71,6 +71,23 @@ Optional. The job is off until `RECOMMENDATION_ENABLED=true`. How it works: [rec
 | `RECOMMENDATION_EXPLORE_COOLDOWN_DAYS` | No | `30` | Days a topic is left alone after the reader rejects an explore pick on it |
 | `RECOMMENDATION_TOPIC_HALF_LIFE_DAYS` | No | `30` | Days for a topic outcome's weight to halve |
 
+### Blog watcher
+
+Optional. The job is off until `BLOG_WATCHER_ENABLED=true`. How it works: [blog-watcher.md](blog-watcher.md).
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `BLOG_WATCHER_ENABLED` | No | `false` | Adds the daily blog watcher job to `run_scheduler.py` |
+| `TELEGRAM_BLOG_TOPIC_ID` | When enabled | - | Forum topic for blog posts, in `TELEGRAM_GROUP_CHAT_ID`. `1` is the General topic. If unset, nothing is sent |
+| `BLOG_WATCHER_SOURCES` | No | empty | Comma-separated source keys. Empty means every registered source |
+| `BLOG_WATCHER_HOUR` | No | `8` | Local hour of the daily run, which starts at half past |
+| `BLOG_WATCHER_TIMEZONE` | No | `Asia/Ho_Chi_Minh` | Zone for the hour |
+| `BLOG_WATCHER_MAX_AGE_DAYS` | No | `7` | Older posts are saved but never summarized or sent |
+| `BLOG_WATCHER_MAX_PAGES` | No | `1` | Listing pages read per site; a next page only while all posts are new |
+| `BLOG_WATCHER_MAX_NEW_PER_SOURCE` | No | `30` | Ceiling on new posts saved per site per run |
+| `BLOG_WATCHER_TIMEOUT_SECONDS` | No | `1200` | The scheduler cancels a run after this |
+| `BLOG_SUMMARY_MODEL` | No | `OPENAI_MODEL` | Model for blog summaries |
+
 ### Hacker News API
 
 | Variable | Required | Default | Description |

@@ -105,6 +105,7 @@ python scripts/run_bot.py                        # Start Telegram bot
 3. **Recommendation Pipeline**: Saves + new summaries → OpenAI Agent → picks in their own forum topic, auto-saved (hourly, runs **before** delivery, see [docs/recommendations.md](docs/recommendations.md))
 4. **Delivery Pipeline**: Summaries → Telegram Bot → Users (Streaming topic; skips posts that were recommended)
 5. **Discussion Flow**: User ↔ Bot ↔ OpenAI (future)
+6. **Blog Watcher** (daily, separate job): company blogs (JSON API or headless Chrome) → `blog_posts` → one summary per post → "Blogs" forum topic, see [docs/blog-watcher.md](docs/blog-watcher.md). Add a site with the `add-blog-source` skill
 
 ## AI Agents
 
@@ -120,6 +121,9 @@ python scripts/run_bot.py                        # Start Telegram bot
   - Reads Save / Not for me / More taps and ranks recent posts by fit (3-5) in one call per run
   - Model set by `RECOMMENDATION_MODEL` (production: `deepseek-v4-pro`), separate from `OPENAI_MODEL`
   - Details: [docs/recommendations.md](docs/recommendations.md)
+
+- **BlogSummarizationAgent** (`backend/app/infrastructure/agents/blog_summarization_agent.py`)
+  - One summary per blog post, model `BLOG_SUMMARY_MODEL` (default `OPENAI_MODEL`)
 
 ### Planned Agents (Roadmap)
 
@@ -215,6 +219,7 @@ uv sync
 - **[docs/spec.md](docs/spec.md)** - Full product specification
 - **[docs/recommendations.md](docs/recommendations.md)** - Recommendations: signals, schedule, settings, operations
 - **[docs/recommendation-exploration.md](docs/recommendation-exploration.md)** - Explore/exploit: topic record, budget, Thompson sampling, metrics
+- **[docs/blog-watcher.md](docs/blog-watcher.md)** - Blog watcher: watched sites, rules, adding a site, operations
 - **[docs/configuration.md](docs/configuration.md)** - Environment variable reference
 - **[backend/README.md](backend/README.md)** - Backend quick start
 - **[README.md](README.md)** - Project overview
@@ -335,6 +340,7 @@ Schedule these scripts:
 - `trigger_posts_collection.py` - Hourly (collect HN posts)
 - `run_personalized_summarization.py` - Every 30 min (generate summaries)
 - `run_delivery_pipeline.py` - User-scheduled (deliver summaries)
+- `run_blog_watcher.py` - Daily, registered by `run_scheduler.py` when `BLOG_WATCHER_ENABLED=true`; do not add a separate cron
 - `run_recommendations.py` - Runs as step 4 of the hourly pipeline in `run_scheduler.py`, before Streaming delivery (step 5), when `RECOMMENDATION_ENABLED=true`; do not add a separate cron
 
 ## Contributing

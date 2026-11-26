@@ -217,3 +217,6 @@ infra/.terraform.lock.hcl
 infra/*.tfstate
 infra/*.tfstate.backup
 infra/terraform.tfvars
+
+# Saved site responses the crawler tests read
+!backend/tests/fixtures/**/*.json

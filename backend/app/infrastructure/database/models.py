@@ -437,3 +437,52 @@ class Recommendation(Base):
 
     def __repr__(self):
         return f"<Recommendation(user_id={self.user_id}, post_id={self.post_id}, fit={self.fit_score})>"
+
+
+class BlogPost(Base):
+    """A post found by the blog watcher on a company blog.
+
+    Kept apart from ``posts``: that table and everything pointing at it assumes a
+    Hacker News item (``hn_id`` is required). ``UNIQUE (source, external_id)`` is
+    what stops a post being crawled twice.
+    """
+
+    __tablename__ = "blog_posts"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    source = Column(String(64), nullable=False, index=True)  # registry key, e.g. "anthropic-research"
+    external_id = Column(String(512), nullable=False)  # the site's own id, else the post URL
+
+    url = Column(Text, nullable=False)
+    title = Column(Text, nullable=False)
+    author = Column(Text, nullable=True)
+    category = Column(String(120), nullable=True)
+    excerpt = Column(Text, nullable=True)
+    published_at = Column(TIMESTAMP(timezone=True), nullable=True, index=True)
+    discovered_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now())
+
+    # Article text. Stored here, not in RocksDB: the volume is tiny and RocksDB is keyed by hn_id.
+    content_markdown = Column(Text, nullable=True)
+    content_status = Column(String(10), nullable=False, default="pending", server_default="pending")
+    fetch_attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    fetch_error = Column(Text, nullable=True)
+    content_fetched_at = Column(TIMESTAMP(timezone=True), nullable=True)
+
+    summary = Column(Text, nullable=True)
+    summary_model = Column(String(100), nullable=True)
+    summarized_at = Column(TIMESTAMP(timezone=True), nullable=True)
+
+    delivery_status = Column(String(10), nullable=False, default="pending", server_default="pending")
+    sent_at = Column(TIMESTAMP(timezone=True), nullable=True)
+    telegram_message_id = Column(Integer, nullable=True)
+    send_attempts = Column(Integer, nullable=False, default=0, server_default="0")
+
+    updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("source", "external_id", name="uq_blog_posts_source_external_id"),
+        Index("ix_blog_posts_delivery_status", "delivery_status"),
+    )
+
+    def __repr__(self):
+        return f"<BlogPost(source={self.source}, title={self.title[:40] if self.title else None})>"

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased] — 2026-11-26
+
+### Added
+- Blog watcher: a daily crawl of company blogs (Anthropic research, Meta AI), one summary per new post, sent to a "Blogs" forum topic. Off until `BLOG_WATCHER_ENABLED=true`. Needs migration `20261126001` and headless Chromium (in the Docker image). See `docs/blog-watcher.md`
+- `add-blog-source` skill to add a crawler for another site
+
+---
+
 ## [Unreleased] — 2026-02-28
 
 ### Added

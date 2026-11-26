@@ -120,6 +120,10 @@ class EnhancedContentExtractor:
             # On error, allow crawling (fail open)
             return True
 
+    async def is_allowed(self, url: str) -> bool:
+        """Whether robots.txt lets this crawler fetch ``url``."""
+        return await self._check_robots_txt(url)
+
     async def _random_delay(self) -> None:
         """Add random delay to avoid overwhelming servers."""
         delay = random.uniform(self.min_delay, self.max_delay)
