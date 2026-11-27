@@ -1,10 +1,8 @@
-"""Handler for sending digest messages to users."""
+"""Handler for sending digest messages to the group feed."""
 
 import asyncio
 import logging
-from datetime import datetime
-from typing import List, Optional
-from uuid import uuid4
+from typing import List
 
 from aiogram.types import InlineKeyboardMarkup
 
@@ -159,88 +157,6 @@ class DigestDeliveryHandler:
         logger.info(
             f"Delivery to user {user.id} complete: "
             f"sent={stats['messages_sent']}, failed={len(stats['failures'])}"
-        )
-
-        return stats
-
-    async def send_digest_to_batch_of_users(
-        self,
-        users: List[User],
-        posts_per_user: dict,  # {user_id: [posts]}
-        batch_id: Optional[str] = None,
-    ) -> dict:
-        """Send digest to multiple users.
-
-        Args:
-            users: List of User models
-            posts_per_user: Dict mapping user_id to list of posts
-            batch_id: Batch ID (optional, generated if not provided)
-
-        Returns:
-            Aggregated statistics:
-            {
-                "batch_id": str,
-                "total_users": int,
-                "users_succeeded": int,
-                "users_failed": int,
-                "total_messages_sent": int,
-                "total_failures": int,
-                "user_stats": List[dict],
-            }
-        """
-        batch_id = batch_id or str(uuid4())
-
-        logger.info(
-            f"Starting batch delivery to {len(users)} users (batch_id={batch_id})"
-        )
-
-        stats = {
-            "batch_id": batch_id,
-            "total_users": len(users),
-            "users_succeeded": 0,
-            "users_failed": 0,
-            "total_messages_sent": 0,
-            "total_failures": 0,
-            "user_stats": [],
-        }
-
-        for user in users:
-            try:
-                posts = posts_per_user.get(user.id, [])
-
-                if not posts:
-                    logger.info(f"No posts for user {user.id}, skipping")
-                    continue
-
-                user_result = await self.send_digest_to_user(user, posts, batch_id)
-
-                stats["user_stats"].append(user_result)
-                stats["total_messages_sent"] += user_result["messages_sent"]
-                stats["total_failures"] += len(user_result["failures"])
-
-                if user_result["messages_sent"] > 0:
-                    stats["users_succeeded"] += 1
-                else:
-                    stats["users_failed"] += 1
-
-            except Exception as e:
-                logger.error(f"Error delivering to user {user.id}: {e}")
-                stats["users_failed"] += 1
-                stats["user_stats"].append(
-                    {
-                        "user_id": user.id,
-                        "messages_sent": 0,
-                        "failures": [{"reason": str(e)}],
-                        "message_ids": [],
-                    }
-                )
-                continue
-
-        logger.info(
-            f"Batch delivery complete (batch_id={batch_id}): "
-            f"users_succeeded={stats['users_succeeded']}, "
-            f"users_failed={stats['users_failed']}, "
-            f"total_messages={stats['total_messages_sent']}"
         )
 
         return stats

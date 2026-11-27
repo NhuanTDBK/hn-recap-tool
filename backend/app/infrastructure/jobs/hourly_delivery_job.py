@@ -84,7 +84,7 @@ class HourlyDeliveryJob:
         try:
             stmt = select(User).where(User.status == "active")
             result = await self.db_session.execute(stmt)
-            # Skip DM users when DM delivery is turned off (the group feed is always kept)
+            # Only the group feed gets summaries; DM users are skipped
             users = [u for u in result.scalars().all() if is_feed_enabled(u)]
             self.stats["active_users"] = len(users)
             logger.info(f"Found {len(users)} active users")

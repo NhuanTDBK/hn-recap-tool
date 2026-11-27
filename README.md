@@ -63,7 +63,8 @@ cp backend/.env.example backend/.env
 # Required
 OPENAI_API_KEY=sk-proj-xxxxx
 TELEGRAM_BOT_TOKEN=your-bot-token
-TELEGRAM_CHANNEL_ID=your-channel-id
+TELEGRAM_GROUP_CHAT_ID=-100xxxxxxxxxx   # the forum group that gets the summaries
+TELEGRAM_GROUP_TOPIC_ID=42
 
 # Database (default values work for local development)
 DATABASE_URL=postgresql+asyncpg://user:password@localhost:5433/hackernews_digest
@@ -105,7 +106,8 @@ OPENAI_MODEL=gpt-4o-mini            # Optional: Default model
 
 # Telegram
 TELEGRAM_BOT_TOKEN=123:ABC-xyz      # Required: Bot token from @BotFather
-TELEGRAM_CHANNEL_ID=123456789       # Required: Your Telegram user/channel ID
+TELEGRAM_GROUP_CHAT_ID=-100xxxxxxxxxx  # Required: the forum group that gets the summaries (DMs get none)
+TELEGRAM_GROUP_TOPIC_ID=42          # Streaming topic in that group
 
 # Database
 DATABASE_URL=postgresql+asyncpg://user:password@localhost:5433/hackernews_digest

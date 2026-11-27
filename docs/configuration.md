@@ -44,7 +44,9 @@ All configuration is managed through environment variables in `backend/.env`.
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `TELEGRAM_BOT_TOKEN` | Yes | - | Bot token from @BotFather |
-| `TELEGRAM_CHANNEL_ID` | Yes | - | Target channel or user ID for delivery |
+| `TELEGRAM_GROUP_CHAT_ID` | Yes | - | Forum group that gets the summaries, for example `-1001234567890`. It is the only chat that gets them: DM users get no scheduled summaries. If unset, nothing is summarized or sent |
+| `TELEGRAM_GROUP_TOPIC_ID` | No | General | Forum topic for the Streaming feed |
+| `TELEGRAM_GROUP_SUMMARY_STYLE` | No | `basic` | Summary style for the group |
 | `TELEGRAM_ALLOWED_USER_IDS` | No | empty | Comma-separated Telegram user ids allowed to message the bot. **Empty means anyone can register**, and a warning is logged at startup. Updates in `TELEGRAM_GROUP_CHAT_ID` are always accepted; other group chats are ignored |
 | `TELEGRAM_USER_RATE_LIMIT_PER_MINUTE` | No | `30` | Updates (messages and button presses) one user may send per minute. Extra updates are dropped. `0` turns the limit off |
 
@@ -206,7 +208,8 @@ OPENAI_DEFAULT_MAX_TOKENS=1000
 
 # Telegram
 TELEGRAM_BOT_TOKEN=1234567890:ABCdefGHIjklMNOpqrsTUVwxyz
-TELEGRAM_CHANNEL_ID=123456789
+TELEGRAM_GROUP_CHAT_ID=-1001234567890
+TELEGRAM_GROUP_TOPIC_ID=42
 
 # HackerNews API
 HN_API_BASE_URL=https://hacker-news.firebaseio.com/v0

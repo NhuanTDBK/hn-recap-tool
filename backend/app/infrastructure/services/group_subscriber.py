@@ -1,8 +1,9 @@
 """Telegram group feed: the group topic is stored as a subscriber row in ``users``.
 
-The row's ``telegram_id`` is the group chat ID, so summarization and delivery treat
-the group like any other active user. Settings decide which chat is the group,
-which forum topic to post into, and whether DM users are still served.
+The row's ``telegram_id`` is the group chat ID. The group is the only channel that
+gets scheduled summaries: other users can still talk to the bot in DMs, but the
+summarization and delivery pipelines skip them. Settings decide which chat is the
+group and which forum topic to post into.
 """
 
 import logging
@@ -32,11 +33,12 @@ def topic_id_for(telegram_id: int | None) -> int | None:
 
 
 def is_feed_enabled(user: User) -> bool:
-    """Return True if scheduled summaries and pushes should be produced for ``user``.
+    """Return True if scheduled summaries should be produced and sent for ``user``.
 
-    The group feed is always on; DM users follow ``telegram_dm_delivery_enabled``.
+    Only the group feed gets them. DM users get nothing, and nothing at all is
+    produced while ``TELEGRAM_GROUP_CHAT_ID`` is unset.
     """
-    return is_group_chat(user.telegram_id) or settings.telegram_dm_delivery_enabled
+    return is_group_chat(user.telegram_id)
 
 
 async def get_group_subscriber(session: AsyncSession) -> User | None:

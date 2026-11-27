@@ -24,7 +24,6 @@ def group_settings():
         patch.object(s, "telegram_group_chat_id", GROUP_CHAT_ID),
         patch.object(s, "telegram_group_topic_id", TOPIC_ID),
         patch.object(s, "telegram_group_summary_style", "basic"),
-        patch.object(s, "telegram_dm_delivery_enabled", True),
     ):
         yield s
 
@@ -39,15 +38,15 @@ def test_topic_id_none_when_group_unset():
         assert topic_id_for(GROUP_CHAT_ID) is None
 
 
-def test_feed_enabled_for_everyone_while_dm_delivery_on(group_settings):
-    assert is_feed_enabled(User(telegram_id=12345))
+def test_feed_enabled_only_for_group(group_settings):
     assert is_feed_enabled(User(telegram_id=GROUP_CHAT_ID))
+    assert not is_feed_enabled(User(telegram_id=12345))
 
 
-def test_only_group_feed_enabled_when_dm_delivery_off(group_settings):
-    with patch.object(group_settings, "telegram_dm_delivery_enabled", False):
+def test_no_feed_when_group_unset():
+    with patch.object(group_subscriber.settings, "telegram_group_chat_id", None):
         assert not is_feed_enabled(User(telegram_id=12345))
-        assert is_feed_enabled(User(telegram_id=GROUP_CHAT_ID))
+        assert not is_feed_enabled(User(telegram_id=GROUP_CHAT_ID))
 
 
 class FakeSession:

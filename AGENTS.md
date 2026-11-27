@@ -103,7 +103,7 @@ python scripts/run_bot.py                        # Start Telegram bot
 1. **Ingest Pipeline**: HN API → PostgreSQL + RocksDB (hourly)
 2. **Summarization Pipeline**: Posts → OpenAI Agents → Summaries (every 30 min)
 3. **Recommendation Pipeline**: Saves + new summaries → OpenAI Agent → picks in their own forum topic, auto-saved (hourly, runs **before** delivery, see [docs/recommendations.md](docs/recommendations.md))
-4. **Delivery Pipeline**: Summaries → Telegram Bot → Users (Streaming topic; skips posts that were recommended)
+4. **Delivery Pipeline**: Summaries → Telegram Bot → the group's Streaming topic (the only delivery target; DM users get no summaries; skips posts that were recommended)
 5. **Discussion Flow**: User ↔ Bot ↔ OpenAI (future)
 6. **Blog Watcher** (daily, separate job): company blogs (RSS, JSON API, HTML or headless Chrome) → `blog_posts` → one summary per post → "Blogs" forum topic, see [docs/blog-watcher.md](docs/blog-watcher.md). Add a site with the `add-blog-source` skill
 

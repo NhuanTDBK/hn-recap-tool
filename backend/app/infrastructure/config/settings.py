@@ -69,11 +69,10 @@ class Settings(BaseSettings):
     # Telegram Bot
     telegram_bot_token: Optional[str] = None
 
-    # Telegram group feed: the group is delivered to like a subscriber
+    # Telegram group feed: the only chat that gets scheduled summaries (DM users get none)
     telegram_group_chat_id: Optional[int] = None  # e.g. -1001234567890
     telegram_group_topic_id: Optional[int] = None  # forum topic (message_thread_id); unset = General
     telegram_group_summary_style: str = "basic"
-    telegram_dm_delivery_enabled: bool = True  # False = only the group feed gets summaries and pushes
 
     # Bot access control. Empty allowlist = open to every Telegram user (a warning is logged at startup).
     telegram_allowed_user_ids: str = ""  # comma-separated Telegram user ids allowed to DM the bot

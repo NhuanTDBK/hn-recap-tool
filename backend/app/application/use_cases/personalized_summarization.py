@@ -518,7 +518,7 @@ async def group_users_by_delivery_style(
         stmt = stmt.where(User.id.in_(user_ids))
 
     result = await session.execute(stmt)
-    # Skip DM users when DM delivery is turned off (the group feed is always kept)
+    # Only the group feed gets summaries; DM users are skipped
     users = [u for u in result.scalars().all() if is_feed_enabled(u)]
 
     # Group by prompt_type (from summary_preferences.style)
