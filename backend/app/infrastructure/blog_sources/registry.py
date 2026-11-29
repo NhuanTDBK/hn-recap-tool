@@ -6,6 +6,9 @@ from functools import partial
 from app.infrastructure.blog_sources.base import BaseBlogSource
 from app.infrastructure.blog_sources.sites.anthropic import AnthropicSource
 from app.infrastructure.blog_sources.sites.google_research import GoogleResearchSource
+from app.infrastructure.blog_sources.sites.linkedin_engineering import (
+    LinkedInEngineeringSource,
+)
 from app.infrastructure.blog_sources.sites.meta_ai import MetaAIBlogSource
 from app.infrastructure.blog_sources.sites.meta_engineering import (
     MetaEngineeringSource,
@@ -24,6 +27,7 @@ SOURCES: dict[str, Callable[..., BaseBlogSource]] = {
     "meta-engineering": MetaEngineeringSource,
     "openai-developers": OpenAIDevelopersSource,
     "google-research": GoogleResearchSource,
+    "linkedin-engineering": LinkedInEngineeringSource,
 }
 
 

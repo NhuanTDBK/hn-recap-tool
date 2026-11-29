@@ -61,6 +61,7 @@ class ArticleContent:
 
     markdown: str
     published_at: datetime | None = None  # used when the listing showed no date
+    title: str | None = None  # full title when the listing abbreviated it
 
 
 @dataclass(frozen=True)

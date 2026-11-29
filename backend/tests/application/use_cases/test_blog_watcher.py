@@ -111,11 +111,12 @@ class FakeRepo:
             r.record for r in self._pending([source]) if r.content_status == "pending"
         ]
 
-    async def save_content(self, post_id, markdown, published_at):
+    async def save_content(self, post_id, markdown, published_at, *, title=None):
         row = self.row(post_id)
         row.content_status = "ok"
         row.record = replace(
             row.record,
+            title=title or row.record.title,
             content_markdown=markdown,
             published_at=row.record.published_at or published_at,
         )
@@ -306,6 +307,24 @@ async def test_an_undated_post_that_turns_out_old_is_not_sent(parts):
     await watcher([source], parts).run()
 
     assert summarizer.calls == ["seed"]
+
+
+async def test_full_article_title_replaces_abbreviated_listing_title(parts):
+    repo, summarizer, sender = parts
+    source = FakeSource([listing("A title…")])
+
+    async def fetch_article(url):
+        return ArticleContent(markdown="Full text", title="A title in full")
+
+    source.fetch_article = fetch_article
+    use_case = watcher([source], parts)
+
+    preview = await use_case.preview()
+    assert preview["sources"][source.key]["preview"][0]["title"] == "A title in full"
+
+    await use_case.run()
+    assert repo.by_title("A title in full").record.content_markdown == "Full text"
+    assert summarizer.calls == sender.sent == ["A title in full"]
 
 
 async def test_one_summary_failure_does_not_stop_the_others(parts):

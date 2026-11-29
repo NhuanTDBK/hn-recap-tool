@@ -119,7 +119,12 @@ class PostgresBlogPostRepository:
         await self.session.commit()
 
     async def save_content(
-        self, post_id, markdown: str, published_at: datetime | None
+        self,
+        post_id,
+        markdown: str,
+        published_at: datetime | None,
+        *,
+        title: str | None = None,
     ) -> None:
         await self._update(
             post_id,
@@ -132,6 +137,7 @@ class PostgresBlogPostRepository:
             fetch_error=None,
             # The listing's date wins; the post page only fills a gap.
             published_at=func.coalesce(BlogPost.published_at, published_at),
+            **({"title": title.replace("\x00", "")} if title else {}),
         )
 
     async def record_fetch_error(self, post_id, error: str, max_attempts: int) -> None:

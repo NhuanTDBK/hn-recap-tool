@@ -13,6 +13,10 @@ a "Blogs" forum topic in the Telegram group. It is separate from the Hacker News
 | `meta-engineering` | engineering.fb.com | RSS feed, post pages over HTTP |
 | `openai-developers` | developers.openai.com/blog | Listing and post pages over HTTP. Cards show no year, so it is worked out from their order |
 | `google-research` | research.google/blog | RSS feed, post pages over HTTP |
+| `linkedin-engineering` | www.linkedin.com/blog/engineering | Public index and full article pages over HTTP |
+
+LinkedIn Engineering uses a robots.txt exception scoped to the exact index and article paths on
+`www.linkedin.com`. Its adapter rejects redirects and requires an article body before summarizing.
 
 ## How a run works
 

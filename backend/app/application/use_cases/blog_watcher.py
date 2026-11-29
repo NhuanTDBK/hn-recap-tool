@@ -54,7 +54,12 @@ class BlogPostRepository(Protocol):
     async def pending_content(self, source: str) -> list[BlogPostRecord]: ...
 
     async def save_content(
-        self, post_id, markdown: str, published_at: datetime | None
+        self,
+        post_id,
+        markdown: str,
+        published_at: datetime | None,
+        *,
+        title: str | None = None,
     ) -> None: ...
 
     async def record_fetch_error(
@@ -202,6 +207,7 @@ class BlogWatcherUseCase:
                     if index < limit:
                         try:
                             article = await source.fetch_article(item.url)
+                            entry["title"] = article.title or item.title
                             entry["published_at"] = (
                                 item.published_at or article.published_at
                             )
@@ -299,7 +305,9 @@ class BlogWatcherUseCase:
             await self.repo.record_fetch_error(post.id, str(error), MAX_FETCH_ATTEMPTS)
             result["fetch_failed"] += 1
             return
-        await self.repo.save_content(post.id, article.markdown, article.published_at)
+        await self.repo.save_content(
+            post.id, article.markdown, article.published_at, title=article.title
+        )
         result["fetched"] += 1
 
     async def _summarize(
