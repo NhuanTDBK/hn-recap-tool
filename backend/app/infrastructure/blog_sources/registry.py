@@ -4,6 +4,9 @@ from collections.abc import Callable
 from functools import partial
 
 from app.infrastructure.blog_sources.base import BaseBlogSource
+from app.infrastructure.blog_sources.sites.all_things_distributed import (
+    AllThingsDistributedSource,
+)
 from app.infrastructure.blog_sources.sites.anthropic import AnthropicSource
 from app.infrastructure.blog_sources.sites.google_research import GoogleResearchSource
 from app.infrastructure.blog_sources.sites.linkedin_engineering import (
@@ -28,6 +31,7 @@ SOURCES: dict[str, Callable[..., BaseBlogSource]] = {
     "openai-developers": OpenAIDevelopersSource,
     "google-research": GoogleResearchSource,
     "linkedin-engineering": LinkedInEngineeringSource,
+    "all-things-distributed": AllThingsDistributedSource,
 }
 
 
