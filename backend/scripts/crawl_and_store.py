@@ -31,6 +31,7 @@ from app.infrastructure.database.base import engine, async_session_maker
 from app.infrastructure.repositories.postgres.post_repo import PostgresPostRepository
 from app.infrastructure.services.firebase_hn_client import FirebaseHNClient
 from app.infrastructure.services.enhanced_content_extractor import EnhancedContentExtractor
+from app.infrastructure.services.markdown_cleaner import html_to_clean_markdown
 from app.infrastructure.storage.rocksdb_store import RocksDBContentStore
 from markitdown import MarkItDown
 
@@ -232,23 +233,14 @@ class HNCrawler:
                 # Convert to Markdown and save to RocksDB
                 if html_content:
                     try:
-                        # Create temporary file for markitdown
-                        import tempfile
-                        with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False, encoding='utf-8') as tmp:
-                            tmp.write(html_content)
-                            tmp_path = tmp.name
-
-                        try:
-                            result = self.md_converter.convert(tmp_path)
-                            markdown_content = result.text_content
-
-                            await self.content_store.save_markdown_content(int(hn_id), markdown_content)
-                            has_markdown = True
-                            logger.info(f"  ✓ Saved markdown to RocksDB")
-                        finally:
-                            # Clean up temp file
-                            import os
-                            os.unlink(tmp_path)
+                        # Whole page through MarkItDown, minus page chrome, links and images.
+                        # The trafilatura text only checks that no article text was lost.
+                        markdown_content = html_to_clean_markdown(
+                            self.md_converter, html_content, reference_text=extracted_text
+                        )
+                        await self.content_store.save_markdown_content(int(hn_id), markdown_content)
+                        has_markdown = True
+                        logger.info(f"  ✓ Saved markdown to RocksDB ({len(markdown_content)} chars)")
                     except Exception as e:
                         logger.warning(f"  ✗ Markdown conversion failed: {e}")
 
