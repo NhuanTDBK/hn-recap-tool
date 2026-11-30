@@ -37,7 +37,7 @@ All configuration is managed through environment variables in `backend/.env`.
 | `OPENAI_MODEL` | No | `gpt-4o-mini` | Model to use (gpt-4o-mini, gpt-4o, gpt-4-turbo) |
 | `OPENAI_DEFAULT_TEMPERATURE` | No | `0.7` | Response temperature (0-2, higher = more creative) |
 | `OPENAI_DEFAULT_MAX_TOKENS` | No | `1000` | Maximum tokens per response |
-| `MODEL_PRICING_JSON` | No | - | Prices in USD per 1M tokens for cost tracking, for example `{"my-model": {"input": 0.30, "output": 1.20}}`. A model with no price is recorded at cost 0 and a warning is logged once |
+| `MODEL_PRICING_JSON` | No | - | Prices in USD per 1M tokens for cost tracking, for example `{"my-model": {"input": 0.30, "output": 1.20, "cached_input": 0.03}}`. `cached_input` (optional) prices input tokens served from the provider's prompt cache; without it they are costed at the full input rate. A model with no price is recorded at cost 0 and a warning is logged once |
 
 ### Telegram
 

@@ -13,10 +13,12 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # Pricing in USD per 1M tokens. Add models you run, or set MODEL_PRICING_JSON, e.g.
-#   MODEL_PRICING_JSON='{"my-model": {"input": 0.30, "output": 1.20}}'
+#   MODEL_PRICING_JSON='{"my-model": {"input": 0.30, "output": 1.20, "cached_input": 0.03}}'
+# "cached_input" is the rate for input tokens served from the provider's prompt cache; without it,
+# cached tokens are costed at the full input rate (an over-estimate, never an under-estimate).
 # A model that is not listed is costed at 0.0 and a warning is logged once, so a missing price is visible.
 PRICING = {
-    "gpt-4o-mini": {"input": 0.150, "output": 0.600},
+    "gpt-4o-mini": {"input": 0.150, "output": 0.600, "cached_input": 0.075},
     "gpt-4o": {"input": 5.00, "output": 15.00},
     "gpt-4o-realtime-preview": {"input": 5.00, "output": 20.00},
     # Introductory rates, through 2026-12-31 (previously hard-coded in personalized_summarization.py).
@@ -32,6 +34,8 @@ def _load_pricing_overrides() -> None:
         overrides = json.loads(raw)
         for model, rates in overrides.items():
             PRICING[model] = {"input": float(rates["input"]), "output": float(rates["output"])}
+            if "cached_input" in rates:
+                PRICING[model]["cached_input"] = float(rates["cached_input"])
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         logger.warning("Ignoring invalid MODEL_PRICING_JSON: %s", exc)
 
@@ -52,14 +56,15 @@ class TokenTracker:
         self.db = db_session
 
     def calculate_cost(
-        self, model: str, input_tokens: int, output_tokens: int
+        self, model: str, input_tokens: int, output_tokens: int, cached_tokens: int = 0
     ) -> float:
         """Calculate cost in USD for token usage.
 
         Args:
             model: Model name (e.g., 'gpt-4o-mini')
-            input_tokens: Number of input tokens
+            input_tokens: Number of input tokens, cached ones included
             output_tokens: Number of output tokens
+            cached_tokens: How many of ``input_tokens`` came from the prompt cache
 
         Returns:
             Cost in USD (float)
@@ -72,8 +77,11 @@ class TokenTracker:
                 )
             return 0.0
 
-        input_cost = (input_tokens / 1_000_000) * PRICING[model]["input"]
-        output_cost = (output_tokens / 1_000_000) * PRICING[model]["output"]
+        rates = PRICING[model]
+        cached_tokens = max(0, min(cached_tokens, input_tokens))
+        cached_rate = rates.get("cached_input", rates["input"])
+        input_cost = ((input_tokens - cached_tokens) * rates["input"] + cached_tokens * cached_rate) / 1_000_000
+        output_cost = (output_tokens / 1_000_000) * rates["output"]
 
         return input_cost + output_cost
 
@@ -89,6 +97,7 @@ class TokenTracker:
         latency_ms: Optional[int] = None,
         status: str = "success",
         error_message: Optional[str] = None,
+        cached_tokens: int = 0,
     ) -> None:
         """Track agent usage and update token counts.
 
@@ -103,6 +112,7 @@ class TokenTracker:
             latency_ms: Response latency in milliseconds
             status: Status of the call ('success' or 'error')
             error_message: Error message if status is 'error'
+            cached_tokens: How many of ``input_tokens`` came from the prompt cache
         """
         from sqlalchemy import and_, select, update
 
@@ -113,7 +123,7 @@ class TokenTracker:
 
         today = date.today()
         total_tokens = input_tokens + output_tokens
-        cost_usd = self.calculate_cost(model, input_tokens, output_tokens)
+        cost_usd = self.calculate_cost(model, input_tokens, output_tokens, cached_tokens)
 
         # Update daily aggregate
         stmt = select(UserTokenUsage).where(
@@ -159,6 +169,7 @@ class TokenTracker:
             operation=operation,
             model=model,
             input_tokens=input_tokens,
+            cached_tokens=cached_tokens,
             output_tokens=output_tokens,
             total_tokens=total_tokens,
             cost_usd=Decimal(str(cost_usd)),
@@ -177,6 +188,7 @@ class TokenTracker:
         output_tokens: int,
         operation: Optional[str] = None,
         latency_ms: Optional[int] = None,
+        cached_tokens: int = 0,
     ) -> Decimal:
         """Record one LLM call that serves many users (one summary copied to a whole group).
 
@@ -189,7 +201,7 @@ class TokenTracker:
         """
         from app.infrastructure.database.models import AgentCall
 
-        cost_usd = Decimal(str(self.calculate_cost(model, input_tokens, output_tokens)))
+        cost_usd = Decimal(str(self.calculate_cost(model, input_tokens, output_tokens, cached_tokens)))
         self.db.add(
             AgentCall(
                 user_id=None,
@@ -197,6 +209,7 @@ class TokenTracker:
                 operation=operation,
                 model=model,
                 input_tokens=input_tokens,
+                cached_tokens=cached_tokens,
                 output_tokens=output_tokens,
                 total_tokens=input_tokens + output_tokens,
                 cost_usd=cost_usd,

@@ -24,6 +24,26 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Most history messages sent to the model, and how many to drop at once when over it.
+# Dropping a block at a time (not one message per turn) keeps the start of the prompt the
+# same for several turns in a row, so the provider's prompt cache can reuse it.
+HISTORY_WINDOW_MAX = 20
+HISTORY_WINDOW_STEP = 10
+
+
+def history_window(history: list[dict]) -> list[dict]:
+    """Return the recent history to send, trimmed in blocks so the prompt prefix stays stable.
+
+    A plain ``history[-20:]`` moves its first message on every turn once a conversation is
+    longer than 20 messages, so no turn can reuse the previous turn's cached prompt. This
+    keeps between ``MAX - STEP + 1`` and ``MAX`` messages, starting at a multiple of ``STEP``.
+    """
+    overflow = len(history) - HISTORY_WINDOW_MAX
+    if overflow <= 0:
+        return history
+    start = -(-overflow // HISTORY_WINDOW_STEP) * HISTORY_WINDOW_STEP  # round up to a STEP multiple
+    return history[start:]
+
 
 def load_prompt_content(prompt_name: str) -> str:
     """Load prompt content from markdown file.
@@ -113,7 +133,7 @@ async def discuss(
 
     if conversation_history:
         formatted = []
-        for msg in conversation_history[-20:]:
+        for msg in history_window(conversation_history):
             role = msg.get("role", "user")
             content = msg.get("content", "")
             formatted.append(f"[{role}]: {content}")
@@ -134,13 +154,16 @@ async def discuss(
 
     input_tokens = 0
     output_tokens = 0
+    cached_tokens = 0
     for r in run_result.raw_responses:
         if hasattr(r, "usage"):
             input_tokens += getattr(r.usage, "input_tokens", 0)
             output_tokens += getattr(r.usage, "output_tokens", 0)
+            details = getattr(r.usage, "input_tokens_details", None)
+            cached_tokens += int(getattr(details, "cached_tokens", 0) or 0)
 
     logger.info(
-        f"Discussion complete: {input_tokens} input + {output_tokens} output tokens"
+        f"Discussion complete: {input_tokens} input ({cached_tokens} cached) + {output_tokens} output tokens"
     )
 
     return response

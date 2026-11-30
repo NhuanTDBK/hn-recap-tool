@@ -194,6 +194,7 @@ class AgentCall(Base):
 
     # Token usage
     input_tokens = Column(Integer)
+    cached_tokens = Column(Integer)  # Part of input_tokens served from the provider's prompt cache
     output_tokens = Column(Integer)
     total_tokens = Column(Integer)
     cost_usd = Column(Numeric(10, 6))

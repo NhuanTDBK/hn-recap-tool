@@ -13,6 +13,7 @@ from app.application.use_cases.personalized_summarization import (
     find_unsummarized_posts,
     get_group_post_id_window,
     get_user_last_summary_post_id,
+    run_personalized_summarization,
     summarize_for_users_in_group,
 )
 from app.infrastructure.database.models import Post, User
@@ -489,11 +490,13 @@ def _make_sdk_run_result(
     input_tokens: int = 100,
     output_tokens: int = 50,
     summary_text: str = "Test summary",
+    cached_tokens: int = 0,
 ):
     """Build a minimal mock that looks like an openai-agents RunResult."""
     usage = MagicMock()
     usage.input_tokens = input_tokens
     usage.output_tokens = output_tokens
+    usage.input_tokens_details.cached_tokens = cached_tokens
 
     raw_response = MagicMock()
     raw_response.usage = usage
@@ -663,6 +666,128 @@ async def test_summarize_for_users_in_group_creates_langfuse_trace(
     )
     mock_trace.generation.assert_called_once()
     mock_generation.end.assert_called_once()
+
+
+# ============================================================================
+# Tests: prompt caching (article prefix shared across styles, post-major order)
+# ============================================================================
+
+
+def _no_existing_summaries(mock_db_session):
+    mock_scalars = MagicMock()
+    mock_scalars.all.return_value = []
+    mock_result = MagicMock()
+    mock_result.scalars.return_value = mock_scalars
+    mock_db_session.execute = AsyncMock(return_value=mock_result)
+    mock_db_session.commit = AsyncMock()
+
+
+@pytest.mark.asyncio
+async def test_summarize_for_users_in_group_puts_article_before_style(
+    mock_db_session, sample_user, mock_base_agent
+):
+    """The article must open the user message and the style must close it, so styles share a prefix."""
+    post = MagicMock(spec=Post)
+    post.id = uuid.uuid4()
+    _no_existing_summaries(mock_db_session)
+    mock_base_agent.style_instructions = "STYLE: concise"
+
+    with (
+        patch(
+            "app.application.use_cases.personalized_summarization.Runner.run",
+            new_callable=AsyncMock,
+            return_value=_make_sdk_run_result(),
+        ) as mock_runner_run,
+        patch(
+            "app.application.use_cases.personalized_summarization.get_post_content",
+            new_callable=AsyncMock,
+            return_value="ARTICLE BODY",
+        ),
+    ):
+        await summarize_for_users_in_group(
+            session=mock_db_session,
+            content_store=MagicMock(),
+            users=[sample_user],
+            posts=[post],
+            prompt_type="concise",
+            base_agent=mock_base_agent,
+        )
+
+    sent = mock_runner_run.call_args.kwargs["input"]
+    assert sent.startswith("ARTICLE BODY")
+    assert sent.index("STYLE: concise") > sent.index("ARTICLE BODY")
+
+
+@pytest.mark.asyncio
+async def test_summarize_for_users_in_group_reports_cached_tokens(
+    mock_db_session, sample_user, mock_base_agent
+):
+    """Cached input tokens from the SDK usage are counted in the stats."""
+    post = MagicMock(spec=Post)
+    post.id = uuid.uuid4()
+    _no_existing_summaries(mock_db_session)
+
+    with (
+        patch(
+            "app.application.use_cases.personalized_summarization.Runner.run",
+            new_callable=AsyncMock,
+            return_value=_make_sdk_run_result(input_tokens=5000, cached_tokens=4096),
+        ),
+        patch(
+            "app.application.use_cases.personalized_summarization.get_post_content",
+            new_callable=AsyncMock,
+            return_value="Article text.",
+        ),
+    ):
+        stats = await summarize_for_users_in_group(
+            session=mock_db_session,
+            content_store=MagicMock(),
+            users=[sample_user],
+            posts=[post],
+            prompt_type="basic",
+            base_agent=mock_base_agent,
+        )
+
+    assert stats["input_tokens"] == 5000
+    assert stats["cached_tokens"] == 4096
+
+
+@pytest.mark.asyncio
+async def test_run_personalized_summarization_runs_each_post_through_all_groups_back_to_back(
+    mock_db_session,
+):
+    """Post-major order: every group summarizes post 1 before any group starts post 2."""
+    post_a, post_b = MagicMock(spec=Post), MagicMock(spec=Post)
+    post_a.id, post_b.id = "a", "b"
+    groups = {"basic": [MagicMock(id=1)], "technical": [MagicMock(id=2)]}
+    calls = []
+
+    async def fake_group(session, content_store, users, posts, prompt_type, base_agent):
+        calls.append((posts[0].id, prompt_type))
+        return {
+            "posts_summarized": 1,
+            "summaries_created": len(users),
+            "api_calls": 1,
+            "total_tokens": 10,
+            "input_tokens": 8,
+            "cached_tokens": 4,
+            "total_cost": 0,
+        }
+
+    module = "app.application.use_cases.personalized_summarization"
+    with (
+        patch(f"{module}.group_users_by_delivery_style", new_callable=AsyncMock, return_value=groups),
+        patch(f"{module}.find_unsummarized_posts", new_callable=AsyncMock, return_value=[post_a, post_b]) as find,
+        patch(f"{module}.summarize_for_users_in_group", side_effect=fake_group),
+        patch("app.infrastructure.agents.summarization_agent.create_summarization_agent", return_value=MagicMock()),
+    ):
+        stats = await run_personalized_summarization(mock_db_session, MagicMock())
+
+    assert calls == [("a", "basic"), ("a", "technical"), ("b", "basic"), ("b", "technical")]
+    find.assert_awaited_once()
+    assert stats["total_api_calls"] == 4
+    assert stats["total_cached_tokens"] == 16
+    assert stats["groups"]["basic"]["posts"] == 2
 
 
 if __name__ == "__main__":

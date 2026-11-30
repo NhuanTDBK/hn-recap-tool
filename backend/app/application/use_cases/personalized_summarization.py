@@ -20,6 +20,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.agents.base_agent import BaseAgent
+from app.infrastructure.agents.summarization_agent import build_summarization_input
 from app.infrastructure.agents.token_tracker import TokenTracker
 from app.infrastructure.database.models import Post, Summary, User
 from app.infrastructure.services.group_subscriber import is_feed_enabled
@@ -541,6 +542,12 @@ async def group_users_by_delivery_style(
     return groups
 
 
+def _cached_tokens(usage: object) -> int:
+    """Input tokens the provider served from its prompt cache (0 if it does not report them)."""
+    details = getattr(usage, "input_tokens_details", None)
+    return int(getattr(details, "cached_tokens", 0) or 0)
+
+
 async def summarize_for_users_in_group(
     session: AsyncSession,
     content_store: RocksDBContentStore,
@@ -577,6 +584,8 @@ async def summarize_for_users_in_group(
         "failed": 0,
         "skipped": 0,
         "total_tokens": 0,
+        "input_tokens": 0,
+        "cached_tokens": 0,
         "total_cost": Decimal("0"),
         "api_calls": 0,
     }
@@ -619,8 +628,10 @@ async def summarize_for_users_in_group(
                 stats["skipped"] += 1
                 continue
 
-            # Run agent via OpenAI Agents SDK — one call per post, shared across group
-            run_result = await Runner.run(base_agent.agent, input=content)
+            # Run agent via OpenAI Agents SDK — one call per post, shared across group.
+            # Article first, style last: see build_summarization_input for why (prompt caching).
+            run_input = build_summarization_input(content, getattr(base_agent, "style_instructions", ""))
+            run_result = await Runner.run(base_agent.agent, input=run_input)
 
             summary_text = str(run_result.final_output).strip()
             stats["api_calls"] += 1
@@ -629,6 +640,7 @@ async def summarize_for_users_in_group(
             # Aggregate token usage across all model responses in this run
             input_tokens = sum(r.usage.input_tokens for r in run_result.raw_responses)
             output_tokens = sum(r.usage.output_tokens for r in run_result.raw_responses)
+            cached_tokens = sum(_cached_tokens(r.usage) for r in run_result.raw_responses)
             actual_tokens = input_tokens + output_tokens
 
             # One LLM call is shared by the whole group: record it once in agent_calls, priced for
@@ -638,6 +650,7 @@ async def summarize_for_users_in_group(
                 model=base_agent.model,
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
+                cached_tokens=cached_tokens,
                 operation="summarize_post",
             )
 
@@ -667,10 +680,13 @@ async def summarize_for_users_in_group(
             await session.commit()
 
             stats["total_tokens"] += actual_tokens
+            stats["input_tokens"] += input_tokens
+            stats["cached_tokens"] += cached_tokens
             stats["total_cost"] += call_cost
 
             logger.debug(
-                f"✓ Post {post_id}: summarized and distributed to {len(users_needing_summary)} users"
+                f"✓ Post {post_id}: summarized and distributed to {len(users_needing_summary)} users "
+                f"(cache {cached_tokens}/{input_tokens} input tokens)"
             )
 
         except Exception as e:
@@ -722,6 +738,8 @@ async def run_personalized_summarization(
         "total_summaries_created": 0,
         "total_api_calls": 0,
         "total_tokens": 0,
+        "total_input_tokens": 0,
+        "total_cached_tokens": 0,
         "total_cost": Decimal("0"),
         "groups": {},
     }
@@ -735,73 +753,65 @@ async def run_personalized_summarization(
         logger.info("No active users to process")
         return overall_stats
 
-    # Step 2: Process each group
+    # Step 2: Summarize. The post list does not depend on the group, so fetch it once.
+    posts = await find_unsummarized_posts(session, default_hours, post_limit)
+    agents_by_type = {
+        prompt_type: create_summarization_agent(prompt_type=prompt_type, use_structured_output=False)
+        for prompt_type in groups
+    }
     for prompt_type, users in groups.items():
-        # Note: groups are now keyed by prompt_type directly from summary_preferences
-
-        logger.info(f"\n{'=' * 80}")
-        logger.info(f"Processing group: {prompt_type} ({len(users)} users)")
-        logger.info(f"{'=' * 80}")
-
-        # Create agent for this group (with caching)
-        agent = create_summarization_agent(
-            prompt_type=prompt_type, use_structured_output=False
-        )
-
-        # Find posts in rolling collected_at window (Story 8.1)
-        posts = await find_unsummarized_posts(session, default_hours, post_limit)
-
-        if not posts:
-            logger.info(f"No posts found for group {prompt_type}")
-            overall_stats["groups"][prompt_type] = {
-                "users": len(users),
-                "posts": 0,
-                "summaries": 0,
-            }
-            continue
-
-        if dry_run:
-            logger.info(
-                f"DRY RUN: Would process {len(posts)} posts for {len(users)} users"
-            )
-            overall_stats["groups"][prompt_type] = {
-                "users": len(users),
-                "posts": len(posts),
-                "summaries": len(posts) * len(users),
-            }
-            continue
-
-        # Summarize posts for all users in group via Agent SDK Runner (Story 8.3)
-        group_stats = await summarize_for_users_in_group(
-            session,
-            content_store,
-            users,
-            posts,
-            prompt_type,
-            base_agent=agent,
-        )
-
-        # Update overall stats
-        overall_stats["total_posts_processed"] += group_stats["posts_summarized"]
-        overall_stats["total_summaries_created"] += group_stats["summaries_created"]
-        overall_stats["total_api_calls"] += group_stats["api_calls"]
-        overall_stats["total_tokens"] += group_stats["total_tokens"]
-        overall_stats["total_cost"] += group_stats["total_cost"]
-
+        logger.info(f"Group: {prompt_type} ({len(users)} users)")
         overall_stats["groups"][prompt_type] = {
             "users": len(users),
-            "posts": group_stats["posts_summarized"],
-            "summaries": group_stats["summaries_created"],
-            "tokens": group_stats["total_tokens"],
-            "cost": float(group_stats["total_cost"]),
+            "posts": 0,
+            "summaries": 0,
+            "tokens": 0,
+            "cost": 0.0,
         }
 
-        logger.info(
-            f"Group {prompt_type} complete: "
-            f"{group_stats['summaries_created']} summaries created "
-            f"from {group_stats['posts_summarized']} posts "
-            f"via {group_stats['api_calls']} API calls"
-        )
+    if not posts:
+        logger.info("No posts found in the lookback window")
+    elif dry_run:
+        for prompt_type, users in groups.items():
+            logger.info(
+                f"DRY RUN: group {prompt_type} would process {len(posts)} posts for {len(users)} users"
+            )
+            overall_stats["groups"][prompt_type]["posts"] = len(posts)
+            overall_stats["groups"][prompt_type]["summaries"] = len(posts) * len(users)
+    else:
+        # Post-major order: one article goes through every group back to back. Every group
+        # shares the system prompt and the article as a prompt prefix, so groups after the
+        # first read the article from the provider's prompt cache. Group-major order (all posts
+        # for group A, then all for group B) let the cache expire between the copies.
+        for post in posts:
+            for prompt_type, users in groups.items():
+                group_stats = await summarize_for_users_in_group(
+                    session,
+                    content_store,
+                    users,
+                    [post],
+                    prompt_type,
+                    base_agent=agents_by_type[prompt_type],
+                )
+                overall_stats["total_posts_processed"] += group_stats["posts_summarized"]
+                overall_stats["total_summaries_created"] += group_stats["summaries_created"]
+                overall_stats["total_api_calls"] += group_stats["api_calls"]
+                overall_stats["total_tokens"] += group_stats["total_tokens"]
+                overall_stats["total_input_tokens"] += group_stats["input_tokens"]
+                overall_stats["total_cached_tokens"] += group_stats["cached_tokens"]
+                overall_stats["total_cost"] += group_stats["total_cost"]
+
+                group_summary = overall_stats["groups"][prompt_type]
+                group_summary["posts"] += group_stats["posts_summarized"]
+                group_summary["summaries"] += group_stats["summaries_created"]
+                group_summary["tokens"] += group_stats["total_tokens"]
+                group_summary["cost"] += float(group_stats["total_cost"])
+
+        for prompt_type, group_summary in overall_stats["groups"].items():
+            logger.info(
+                f"Group {prompt_type} complete: {group_summary['summaries']} summaries created "
+                f"from {group_summary['posts']} posts"
+            )
 
     # Step 3: Print summary
     logger.info(f"\n{'=' * 80}")
@@ -815,6 +825,12 @@ async def run_personalized_summarization(
 
     if not dry_run:
         logger.info(f"Total tokens: {overall_stats['total_tokens']}")
+        if overall_stats["total_input_tokens"]:
+            hit_rate = overall_stats["total_cached_tokens"] / overall_stats["total_input_tokens"] * 100
+            logger.info(
+                f"Prompt cache: {overall_stats['total_cached_tokens']}/{overall_stats['total_input_tokens']} "
+                f"input tokens cached ({hit_rate:.1f}%)"
+            )
         logger.info(f"Total cost: ${float(overall_stats['total_cost']):.4f}")
 
         if overall_stats["total_api_calls"] > 0:

@@ -38,18 +38,56 @@ def load_prompt_content(prompt_name: str) -> str:
     return temp_agent._load_prompt(prompt_name)
 
 
+def load_style_instructions(prompt_type: str = "basic", user_context: dict[str, str] | None = None) -> str:
+    """Load the short, style-specific part of the summarizer prompt.
+
+    Falls back to the basic style when ``prompt_type`` has no prompt file. For the
+    personalized style, ``{user_topics}`` and ``{user_style}`` are filled from ``user_context``.
+    """
+    try:
+        instructions = load_prompt_content(f"summarizer_{prompt_type}")
+    except FileNotFoundError:
+        if prompt_type == "basic":
+            raise
+        instructions = load_prompt_content("summarizer_basic")
+
+    if prompt_type == "personalized" and user_context:
+        instructions = instructions.replace("{user_topics}", user_context.get("user_topics", "Not specified")).replace(
+            "{user_style}", user_context.get("user_style", "Standard")
+        )
+    return instructions
+
+
+def build_summarization_input(content: str, style_instructions: str) -> str:
+    """Build the user message for one summary: the article first, the style last.
+
+    Providers only reuse a cached prompt prefix that matches byte for byte. The system prompt
+    is the same for every style and the article comes next, so the copies of one article
+    (one per style group) share everything up to the end of the article. Only the short style
+    block after it differs.
+
+    DeepSeek (the production summarizer) caches in "prefix units": the end of each request's
+    input, a common prefix it has seen across requests, and fixed intervals inside long inputs.
+    So the shared system prompt becomes a unit after the first few posts, and a long article
+    is cut into units that the next style group can hit. The first request over a new prefix
+    always misses. Gemini and OpenAI cache the longest matching prefix, with a minimum length.
+    """
+    return f"{content}\n\n---\n\n{style_instructions}\n\nWrite the summary of the article above now."
+
+
 def create_summarization_agent(
     prompt_type: str = "basic",
     model: str = settings.openai_model,
     use_structured_output: bool = False,
     user_context: Optional[Dict[str, str]] = None,
 ) -> BaseAgent:
-    """Create summarization agent using two-part prompt structure with caching.
+    """Create the summarization agent.
 
-    The agent uses a two-part prompt structure optimized for prompt caching:
-    1. Base system prompt (1200+ tokens, cacheable) - shared across all types
-    2. Type-specific instructions (small delta) - varies by prompt_type
-    3. Dynamic content (article) - always at the end
+    The system prompt is only ``summarizer_system_base``, byte-identical for every style, so
+    it stays a cacheable prefix. The style-specific instructions are NOT in the system prompt:
+    they are kept on ``agent.style_instructions`` and go at the end of each user message via
+    ``build_summarization_input``. Putting them in the system prompt (as before) made every
+    style a different prefix and stopped the article from ever being reused.
 
     Args:
         prompt_type: Type of prompt (basic, technical, business, concise, personalized)
@@ -58,46 +96,18 @@ def create_summarization_agent(
         user_context: Optional dict with 'user_topics' and 'user_style' for personalized prompts
 
     Returns:
-        Configured BaseAgent instance with cacheable instructions
+        BaseAgent whose ``style_instructions`` attribute holds the style text for this prompt type
     """
-    # Load base system prompt (cacheable, 1200+ tokens)
-    base_system_prompt = load_prompt_content("summarizer_system_base")
-
-    # Load type-specific instructions (small delta)
-    try:
-        type_specific_instructions = load_prompt_content(f"summarizer_{prompt_type}")
-    except FileNotFoundError:
-        # Fallback to basic if variant not found
-        if prompt_type != "basic":
-            type_specific_instructions = load_prompt_content("summarizer_basic")
-        else:
-            raise
-
-    # For personalized prompts, inject user context
-    if prompt_type == "personalized" and user_context:
-        user_topics = user_context.get("user_topics", "Not specified")
-        user_style = user_context.get("user_style", "Standard")
-        type_specific_instructions = type_specific_instructions.replace(
-            "{user_topics}", user_topics
-        ).replace(
-            "{user_style}", user_style
-        )
-
-    # Combine: base (cacheable) + type-specific (small)
-    # Article content will be added by the caller as user message
-    full_instructions = f"{base_system_prompt}\n\n{type_specific_instructions}"
-
-    # Create agent with combined instructions
     agent = BaseAgent(
         name="SummarizationAgent",
-        instructions=full_instructions,
+        instructions=load_prompt_content("summarizer_system_base"),
         model=model,
         temperature=0.3,  # Lower temperature for consistency
         max_tokens=500,  # Reasonable max for 2-3 sentences
         tools=[],  # No tools for basic summarization
         output_type=SummaryOutput if use_structured_output else None,
     )
-
+    agent.style_instructions = load_style_instructions(prompt_type, user_context)
     return agent
 
 
@@ -141,7 +151,7 @@ def summarize_post(
 
     # Run agent with markdown content
     result = tracked_agent.run(
-        input_text=markdown_content,
+        input_text=build_summarization_input(markdown_content, agent.style_instructions),
         metadata={
             "prompt_type": prompt_type,
             "content_length": len(markdown_content),

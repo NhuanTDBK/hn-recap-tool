@@ -52,6 +52,21 @@ class TestTokenTracker:
         cost = token_tracker.calculate_cost("gpt-4o-mini", 0, 0)
         assert cost == 0.0
 
+    def test_calculate_cost_charges_cached_tokens_at_cached_rate(self, token_tracker):
+        """Cached input tokens use the model's cached_input rate."""
+        cost = token_tracker.calculate_cost("gpt-4o-mini", 1_000_000, 0, cached_tokens=1_000_000)
+        assert cost == pytest.approx(PRICING["gpt-4o-mini"]["cached_input"])
+
+    def test_calculate_cost_cached_without_rate_uses_full_input_rate(self, token_tracker):
+        """No cached_input rate: cached tokens cost the full input rate, never less."""
+        cost = token_tracker.calculate_cost("gpt-4o", 1_000_000, 0, cached_tokens=600_000)
+        assert cost == pytest.approx(PRICING["gpt-4o"]["input"])
+
+    def test_calculate_cost_clamps_cached_to_input(self, token_tracker):
+        """A provider reporting more cached than input tokens cannot make the cost negative."""
+        cost = token_tracker.calculate_cost("gpt-4o-mini", 100, 0, cached_tokens=500)
+        assert cost >= 0
+
     def test_calculate_cost_unknown_model(self, token_tracker):
         """Test cost calculation for unknown model."""
         cost = token_tracker.calculate_cost("unknown-model", 1000, 1000)

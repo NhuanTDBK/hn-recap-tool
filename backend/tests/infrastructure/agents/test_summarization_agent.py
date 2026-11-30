@@ -4,6 +4,7 @@ import pytest
 
 from app.infrastructure.agents.summarization_agent import (
     SummaryOutput,
+    build_summarization_input,
     create_summarization_agent,
 )
 
@@ -25,17 +26,14 @@ class TestSummarizationAgent:
         agent = create_summarization_agent(prompt_type="technical")
 
         assert agent.name == "SummarizationAgent"
-        assert hasattr(agent, "instructions")
-        assert len(agent.instructions) > 0
-        assert "technical" in agent.instructions.lower()
+        assert "technical" in agent.style_instructions.lower()
 
     def test_create_business_agent(self):
         """Test creating business variant agent."""
         agent = create_summarization_agent(prompt_type="business")
 
         assert agent.name == "SummarizationAgent"
-        assert hasattr(agent, "instructions")
-        assert "business" in agent.instructions.lower() or "market" in agent.instructions.lower()
+        assert "business" in agent.style_instructions.lower() or "market" in agent.style_instructions.lower()
 
     def test_create_concise_agent(self):
         """Test creating concise variant agent."""
@@ -118,6 +116,37 @@ class TestSummarizationAgent:
         # 500 tokens should be enough for 2-3 sentences
         assert agent.max_tokens >= 200
         assert agent.max_tokens <= 1000
+
+
+class TestPromptCacheLayout:
+    """The system prompt must be one cacheable prefix shared by every style."""
+
+    def test_system_prompt_is_identical_for_every_style(self):
+        styles = ["basic", "technical", "business", "concise", "personalized"]
+        prompts = {create_summarization_agent(prompt_type=s).instructions for s in styles}
+        assert len(prompts) == 1
+
+    def test_style_differs_per_type(self):
+        basic = create_summarization_agent(prompt_type="basic").style_instructions
+        concise = create_summarization_agent(prompt_type="concise").style_instructions
+        assert basic != concise
+
+    def test_input_starts_with_article_and_ends_with_style(self):
+        text = build_summarization_input("ARTICLE", "STYLE")
+        assert text.startswith("ARTICLE")
+        assert text.index("STYLE") > text.index("ARTICLE")
+
+    def test_same_article_gives_same_prefix_across_styles(self):
+        a = build_summarization_input("ARTICLE " * 50, "basic style")
+        b = build_summarization_input("ARTICLE " * 50, "concise style")
+        assert a[: len("ARTICLE " * 50)] == b[: len("ARTICLE " * 50)]
+
+    def test_personalized_fills_user_context(self):
+        agent = create_summarization_agent(
+            prompt_type="personalized", user_context={"user_topics": "rust, databases", "user_style": "terse"}
+        )
+        assert "rust, databases" in agent.style_instructions
+        assert "{user_topics}" not in agent.style_instructions
 
 
 if __name__ == "__main__":
