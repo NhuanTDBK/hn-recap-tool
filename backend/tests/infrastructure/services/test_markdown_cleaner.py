@@ -86,6 +86,23 @@ class TestTidyMarkdown:
             == "See the docs  now"
         )
 
+    def test_flattens_nested_links(self):
+        md = (
+            "Journal, 1948. [[website]](https://9p.io/a.html) [[pdf]](https://x.edu/b.pdf)\n"
+            "[![robot hands](https://cdn.io/a.png)Two robot hands open a bag.](https://1x.tech/wm)\n"
+            'See [Foo (bar)](https://en.wikipedia.org/wiki/Foo_(bar)) and [t](https://a.io "title").'
+        )
+        out = strip_links(md)
+        assert "](" not in out
+        assert "[website] [pdf]" in out
+        assert "Two robot hands open a bag." in out
+        assert "See Foo (bar) and t." in out
+
+    def test_stray_image_bracket_does_not_swallow_text(self):
+        md = "A stray ![ bracket. " + "Real article text. " * 80 + "end](https://r.io)"
+        out = strip_links(md)
+        assert out.count("Real article text.") == 80
+
     def test_drops_link_lists_but_keeps_prose_with_links(self):
         md = (
             "[Home](/) [About](/a) [Blog](/b) [Contact](/c)\n\n"

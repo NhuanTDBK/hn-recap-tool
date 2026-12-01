@@ -59,7 +59,12 @@ MAX_BLOCK_SHARE = 0.4
 MAX_TOTAL_REMOVED_SHARE = 0.5
 MAX_REFERENCE_LOSS = 0.10
 
-_LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)]*)\)")
+# Link text may hold one level of brackets ("[[pdf]](url)") and the URL one level of
+# parentheses ("wiki/Foo_(bar)"). An image inside a link is removed on a later pass.
+# The 1000-char cap stops a stray "![" from turning a whole paragraph into alt text.
+_LINK = re.compile(
+    r"(!?)\[((?:[^\[\]]|\[[^\[\]]*\]){0,1000}?)\]\(((?:[^()]|\([^()]*\))*)\)"
+)
 _NUMBER_ROW = re.compile(r"^\s*\|?[\s|\d«»]*\|\s*$")
 _BLANK_LINES = re.compile(r"\n{3,}")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -131,8 +136,16 @@ def clean_html(html: str) -> str:
 
 
 def strip_links(markdown: str) -> str:
-    """Replace ``[text](url)`` with ``text`` and remove images."""
-    return _LINK.sub(lambda m: "" if m.group(1) else m.group(2), markdown or "")
+    """Replace ``[text](url)`` with ``text`` and remove images, including nested ones."""
+    text = markdown or ""
+    for _ in range(
+        5
+    ):  # each pass unwraps one nesting level; real pages need two at most
+        stripped = _LINK.sub(lambda m: "" if m.group(1) else m.group(2), text)
+        if stripped == text:
+            break
+        text = stripped
+    return text
 
 
 def _is_link_list(block: str) -> bool:
