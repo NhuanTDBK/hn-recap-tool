@@ -35,6 +35,11 @@ SOURCES: dict[str, Callable[..., BaseBlogSource]] = {
 }
 
 
+def source_names() -> dict[str, str]:
+    """Display name per source key. Building a source starts no browser or request."""
+    return {key: factory(None, None).name for key, factory in SOURCES.items()}
+
+
 def get_sources(
     keys: list[str] | None,
     browser: HeadlessBrowser,

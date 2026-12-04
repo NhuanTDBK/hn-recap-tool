@@ -1,0 +1,59 @@
+{
+ "items": [
+  {
+   "id": "hn-50744609",
+   "hn_id": 50744609,
+   "title": "Cloudflare will be fully post-quantum in 2027",
+   "url": "https://blog.cloudflare.com/project-quantum-leap/",
+   "domain": "blog.cloudflare.com",
+   "score": 455,
+   "comments": 224,
+   "created_at": "2026-12-03T12:26:38Z",
+   "summary": "Sample summary for the mockup. The real app shows the summary HN Pal wrote for this post, in the group's chosen style.",
+   "key_points": [
+    "Sample key point about what the post claims",
+    "Sample key point about why it matters",
+    "Sample key point from the discussion"
+   ],
+   "image_url": "https://blog.cloudflare.com/_emdash/api/media/file/01M8XW4A9XHK978VWC1J7FZFR2.01M8XW4AMK5YM74353F3PXW3B8.png",
+   "save_source": "manual"
+  },
+  {
+   "id": "hn-50746447",
+   "hn_id": 50746447,
+   "title": "Bayer's 'Feed a Bee' campaign was used to fight bee protections",
+   "url": "https://www.grilled.media/feed-a-bee/",
+   "domain": "grilled.media",
+   "score": 257,
+   "comments": 81,
+   "created_at": "2026-12-03T14:43:06Z",
+   "summary": "Sample summary for the mockup. The real app shows the summary HN Pal wrote for this post, in the group's chosen style.",
+   "key_points": [
+    "Sample key point about what the post claims",
+    "Sample key point about why it matters",
+    "Sample key point from the discussion"
+   ],
+   "image_url": "https://storage.ghost.io/c/29/e8/29e80d64-2cf5-435f-9e09-e2a1fb93997f/content/images/2026/11/feedabee_zoomed_out_55.png",
+   "save_source": "more"
+  },
+  {
+   "id": "hn-50745210",
+   "hn_id": 50745210,
+   "title": "Transferring Human Thoughts into Qwen",
+   "url": "https://ruxytrace.com/research/thought-transfer/",
+   "domain": "ruxytrace.com",
+   "score": 103,
+   "comments": 37,
+   "created_at": "2026-12-03T13:20:42Z",
+   "summary": "Sample summary for the mockup. The real app shows the summary HN Pal wrote for this post, in the group's chosen style.",
+   "key_points": [
+    "Sample key point about what the post claims",
+    "Sample key point about why it matters",
+    "Sample key point from the discussion"
+   ],
+   "image_url": "https://ruxytrace.com/assets/research/thought-transfer/og-thought-transfer.jpg",
+   "save_source": "auto"
+  }
+ ],
+ "next_cursor": null
+}

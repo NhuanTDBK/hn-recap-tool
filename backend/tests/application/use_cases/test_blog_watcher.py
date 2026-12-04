@@ -111,7 +111,9 @@ class FakeRepo:
             r.record for r in self._pending([source]) if r.content_status == "pending"
         ]
 
-    async def save_content(self, post_id, markdown, published_at, *, title=None):
+    async def save_content(
+        self, post_id, markdown, published_at, *, title=None, image_url=None
+    ):
         row = self.row(post_id)
         row.content_status = "ok"
         row.record = replace(

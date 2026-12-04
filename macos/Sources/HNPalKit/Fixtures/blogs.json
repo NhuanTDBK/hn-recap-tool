@@ -1,0 +1,49 @@
+{
+ "items": [
+  {
+   "id": "blog-0",
+   "source": "anthropic-research",
+   "source_name": "Anthropic Research",
+   "url": "https://www.anthropic.com/research/claude-black-hole-physics",
+   "title": "Claude Fable 5.2 solves two open problems in the physics of black holes",
+   "category": "Research",
+   "published_at": "2026-12-03T09:00:00Z",
+   "summary": "Sample summary for the mockup. The real app shows the one summary the blog watcher wrote for this post.",
+   "image_url": "https://assets.claude.com/57a443b51d13727573b7c1290130d09c5f434b2c.jpg"
+  },
+  {
+   "id": "blog-1",
+   "source": "meta-engineering",
+   "source_name": "Engineering at Meta",
+   "url": "https://engineering.fb.com/2026/11/18/ml-applications/ai-agents-to-scale-ml-innovations-across-ads-ranking-models/",
+   "title": "How Meta Uses AI Agents to Scale ML Innovations Across Ads Ranking Models",
+   "category": "Infrastructure",
+   "published_at": "2026-12-02T09:00:00Z",
+   "summary": "Sample summary for the mockup. The real app shows the one summary the blog watcher wrote for this post.",
+   "image_url": "https://engineering.fb.com/wp-content/uploads/2026/11/Meta-Scaling-Techniques-image-2-2.png"
+  },
+  {
+   "id": "blog-2",
+   "source": "google-research",
+   "source_name": "Google Research",
+   "url": "https://research.google/blog/bringing-climate-risk-into-focus-with-genfocal/",
+   "title": "Bringing climate risk into focus with GenFocal",
+   "category": "Research",
+   "published_at": "2026-12-01T09:00:00Z",
+   "summary": "Sample summary for the mockup. The real app shows the one summary the blog watcher wrote for this post.",
+   "image_url": "https://storage.googleapis.com/gweb-research2023-media/images/HO_previewImage1.width-800.format-jpeg.jpg"
+  },
+  {
+   "id": "blog-3",
+   "source": "openai-developers",
+   "source_name": "OpenAI Developers",
+   "url": "https://developers.openai.com/blog/production-monitoring-with-codex",
+   "title": "Production monitoring with Codex | OpenAI Developers",
+   "category": "Guides",
+   "published_at": "2026-12-01T09:00:00Z",
+   "summary": "Sample summary for the mockup. The real app shows the one summary the blog watcher wrote for this post.",
+   "image_url": "https://developers.openai.com/images/blog/production-monitoring-with-codex/cover.webp"
+  }
+ ],
+ "next_cursor": null
+}

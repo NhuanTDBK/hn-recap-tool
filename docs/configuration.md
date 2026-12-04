@@ -90,6 +90,17 @@ Optional. The job is off until `BLOG_WATCHER_ENABLED=true`. How it works: [blog-
 | `BLOG_WATCHER_TIMEOUT_SECONDS` | No | `1200` | The scheduler cancels a run after this |
 | `BLOG_SUMMARY_MODEL` | No | `OPENAI_MODEL` | Model for blog summaries |
 
+### App API
+
+The read-only API behind the macOS app. See [macos-app.md](macos-app.md).
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `API_TOKEN` | On a server | unset | Bearer token the app must send. Unset = only requests from the same machine are answered |
+| `API_HOST` | No | `127.0.0.1` | Address `scripts/run_api.py` listens on |
+| `API_PORT` | No | `8000` | Port `scripts/run_api.py` listens on |
+| `API_HOST_PORT` | No | `8000` | Docker Compose: host loopback port of the `api` service |
+
 ### Hacker News API
 
 | Variable | Required | Default | Description |

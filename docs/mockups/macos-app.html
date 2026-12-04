@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HN Pal Mac Mockup</title>
+<style>
+/* Layout: a macOS window on a colourful desktop; floating glass sidebar, plain list, detail with floating glass actions. */
+:root {
+  --accent: #e8590c; --accent-ink: #ffffff; --ink: #1d1d1f; --muted: #66666d; --line: rgba(0,0,0,.09);
+  --content: #ffffff; --list: #f7f7f9; --select: rgba(232,89,12,.13);
+  --glass: rgba(255,255,255,.55); --glass-edge: rgba(255,255,255,.85); --glass-shadow: 0 8px 28px rgba(20,20,50,.16);
+  --wall: radial-gradient(900px 600px at 8% 12%, #ffb27a 0, transparent 60%), radial-gradient(800px 700px at 88% 8%, #8fb4ff 0, transparent 62%), radial-gradient(900px 700px at 70% 100%, #c8a2ff 0, transparent 60%), #dfe3ee;
+  --hero: linear-gradient(120deg, #ffd0a8, #d8c4ff 55%, #b9d6ff);
+  --ok: #1f8a4c; --bad: #c4302b;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ff7a33; --accent-ink: #1b0d04; --ink: #f2f2f4; --muted: #a2a2ab; --line: rgba(255,255,255,.1);
+    --content: #1e1e22; --list: #232328; --select: rgba(255,122,51,.2);
+    --glass: rgba(58,58,68,.5); --glass-edge: rgba(255,255,255,.17); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
+    --wall: radial-gradient(900px 600px at 8% 12%, #7a3410 0, transparent 60%), radial-gradient(800px 700px at 88% 8%, #1d346e 0, transparent 62%), radial-gradient(900px 700px at 70% 100%, #43246b 0, transparent 60%), #101015;
+    --hero: linear-gradient(120deg, #5a2c14, #382459 55%, #17335c);
+    --ok: #4fd183; --bad: #ff7b74;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --accent: #ff7a33; --accent-ink: #1b0d04; --ink: #f2f2f4; --muted: #a2a2ab; --line: rgba(255,255,255,.1);
+  --content: #1e1e22; --list: #232328; --select: rgba(255,122,51,.2);
+  --glass: rgba(58,58,68,.5); --glass-edge: rgba(255,255,255,.17); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
+  --wall: radial-gradient(900px 600px at 8% 12%, #7a3410 0, transparent 60%), radial-gradient(800px 700px at 88% 8%, #1d346e 0, transparent 62%), radial-gradient(900px 700px at 70% 100%, #43246b 0, transparent 60%), #101015;
+  --hero: linear-gradient(120deg, #5a2c14, #382459 55%, #17335c);
+  --ok: #4fd183; --bad: #ff7b74;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--wall); background-attachment: fixed; color: var(--ink); font: 13px/1.45 var(--font); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.glass { background: var(--glass); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.controls .note { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.seg { display: flex; border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { padding: 3px 11px; border-radius: 999px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+.window { flex: 1; min-height: 0; width: 100%; max-width: 1280px; margin: 0 auto; border-radius: 22px; overflow: hidden; background: var(--content); box-shadow: 0 30px 80px rgba(0,0,0,.3); display: grid; grid-template-columns: 212px 320px minmax(0,1fr); position: relative; }
+.sidebar-wrap { padding: 8px; background: var(--hero); min-height: 0; display: flex; }
+.sidebar { flex: 1; border-radius: 16px; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.lights { display: flex; gap: 8px; padding: 2px 6px 14px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.side-head { color: var(--muted); font-size: 11px; font-weight: 600; padding: 10px 8px 4px; }
+.nav { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; text-align: left; }
+.nav svg { width: 16px; height: 16px; color: var(--accent); flex: none; }
+.nav .count { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav[aria-current="true"] { background: var(--select); font-weight: 600; }
+.nav.child { padding-left: 32px; }
+.side-foot { margin-top: auto; padding-top: 10px; }
+.status { display: flex; align-items: center; gap: 6px; padding: 4px 8px; color: var(--muted); font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.offline .dot { background: var(--bad); }
+
+.list { background: var(--list); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.list-head { padding: 12px 14px 8px; }
+.list-head h1 { font-size: 15px; }
+.list-head p { color: var(--muted); font-size: 11px; }
+.rows { overflow-y: auto; flex: 1; padding: 0 8px 12px; -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
+.row { display: block; width: 100%; text-align: left; padding: 10px; border-radius: 10px; border-bottom: 1px solid var(--line); }
+.row[aria-current="true"] { background: var(--select); }
+.row b { display: block; font-size: 13px; line-height: 1.35; }
+.row .snippet { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 3px 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; align-items: center; }
+.tag { border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-size: 10.5px; color: var(--ink); }
+.tag.hot { border-color: var(--accent); color: var(--accent); }
+.stars { color: var(--accent); letter-spacing: 1px; }
+
+.detail { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.toolbar { position: absolute; z-index: 3; top: 10px; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; }
+.tool { border-radius: 999px; display: flex; align-items: center; gap: 2px; padding: 3px; }
+.tool button, .tool select { padding: 4px 10px; border-radius: 999px; background: transparent; border: 0; }
+.tool svg { width: 15px; height: 15px; display: block; }
+.search { margin-left: auto; border-radius: 999px; padding: 6px 12px; min-width: 0; width: 200px; }
+.back { display: none; }
+.scroll { overflow-y: auto; flex: 1; }
+.hero { background: var(--hero); padding: 62px 28px 20px; }
+.hero h2 { font-size: 22px; line-height: 1.25; text-wrap: balance; margin-bottom: 8px; max-width: 640px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; }
+.body { padding: 20px 28px 96px; max-width: 700px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.6; user-select: text; }
+.body h3 { font-size: 13px; color: var(--muted); }
+.body ul { padding-left: 18px; }
+.why { border-left: 3px solid var(--accent); padding-left: 12px; }
+details summary { cursor: pointer; font-weight: 600; }
+details div { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.actions { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 3; white-space: nowrap; }
+.actions a, .actions button { border-radius: 999px; padding: 8px 16px; text-decoration: none; color: var(--ink); font-weight: 600; }
+.actions .prominent { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+.blank { margin: auto; text-align: center; color: var(--muted); padding: 24px; max-width: 300px; }
+.blank b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+.skel { padding: 12px 10px; border-bottom: 1px solid var(--line); }
+.skel i { display: block; height: 10px; border-radius: 5px; background: var(--line); margin-bottom: 7px; animation: pulse 1.2s ease-in-out infinite alternate; }
+.skel i:nth-child(2) { width: 82%; } .skel i:nth-child(3) { width: 45%; }
+@keyframes pulse { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
+
+.banner { position: absolute; z-index: 5; left: 50%; bottom: 70px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); border-radius: 18px; padding: 12px 16px; display: none; gap: 8px; flex-direction: column; background: color-mix(in srgb, var(--bad) 20%, var(--glass)); }
+.offline .banner { display: flex; }
+.cmd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cmd code { font: 12px var(--mono); overflow-wrap: anywhere; user-select: all; flex: 1; min-width: 180px; }
+.btn { border-radius: 999px; padding: 4px 12px; border: 1px solid var(--line); font-weight: 600; }
+
+.sheet-back { position: absolute; inset: 0; z-index: 8; background: rgba(0,0,0,.25); display: none; align-items: center; justify-content: center; padding: 16px; }
+.sheet-back.open { display: flex; }
+.sheet { width: min(420px, 100%); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.sheet label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.sheet input { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--content); font-weight: 400; }
+.sheet .end { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.sheet output { margin-right: auto; color: var(--muted); }
+.mobile-nav { display: none; }
+
+.art { display: block; width: 100%; height: 100%; }
+.thumb { float: right; width: 58px; height: 58px; margin-left: 8px; border-radius: 10px; overflow: hidden; }
+.cover { height: 190px; overflow: hidden; }
+.cover + .hero { padding-top: 18px; }
+figure { display: flex; flex-direction: column; gap: 6px; }
+figure .frame { aspect-ratio: 16 / 8; border-radius: 12px; overflow: hidden; }
+figcaption { color: var(--muted); font-size: 12px; }
+.add { margin-top: 8px; font-weight: 600; }
+.nav.add-nav { padding-left: 8px; color: var(--muted); }
+.preview { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 8px 24px; }
+.preview:empty { display: none; }
+.hint { color: var(--muted); font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+@media (max-width: 1000px) { .window { grid-template-columns: 180px 260px minmax(0,1fr); } .search { width: 130px; } }
+@media (max-width: 760px) {
+  .window { display: flex; flex-direction: column; }
+  .sidebar-wrap { display: none; }
+  .mobile-nav { display: flex; gap: 4px; overflow-x: auto; padding: 8px; background: var(--hero); flex: none; }
+  .mobile-nav button { padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
+  .mobile-nav button[aria-current="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .list { flex: 1; border: 0; }
+  .detail { display: none; flex: 1; }
+  .window.reading .list { display: none; }
+  .window.reading .detail { display: flex; }
+  .back { display: flex; }
+  .search { width: 90px; }
+  .hero, .body { padding-left: 16px; padding-right: 16px; }
+  .actions a, .actions button { padding: 8px 11px; }
+}
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="note">Layout mockup · sample data</span>
+  <div class="seg glass" data-ctl="theme" aria-label="Theme"><button data-v="">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+  <div class="seg glass" data-ctl="state" aria-label="Content state"><button data-v="data">Content</button><button data-v="loading">Loading</button><button data-v="empty">Empty</button></div>
+  <div class="seg glass" data-ctl="conn" aria-label="Connection"><button data-v="online">Online</button><button data-v="offline">Offline</button></div>
+</div>
+
+<div class="window" id="win">
+  <div class="sidebar-wrap"><nav class="sidebar glass" id="sidebar" aria-label="Sections"></nav></div>
+  <div class="mobile-nav" id="mnav"></div>
+  <section class="list">
+    <div class="list-head"><h1 id="listTitle"></h1><p id="listSub"></p></div>
+    <div class="rows" id="rows"></div>
+  </section>
+  <main class="detail">
+    <div class="toolbar">
+      <div class="tool glass back"><button id="back">‹ Back</button></div>
+      <div class="tool glass">
+        <button id="refresh" aria-label="Refresh" title="Refresh (⌘R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+      </div>
+      <div class="tool glass"><select id="filter" aria-label="Filter"></select></div>
+      <input class="search glass" id="search" type="search" placeholder="Search" aria-label="Search">
+    </div>
+    <div class="scroll" id="detail"></div>
+    <div class="actions" id="actions"></div>
+  </main>
+  <div class="banner glass" role="alert">
+    <b>Can't reach the server</b>
+    <span>Start the SSH tunnel, then press Refresh.</span>
+    <div class="cmd"><code id="cmd">ssh -N -L 8000:localhost:8000 vibe-vm</code><button class="btn" id="copyCmd">Copy</button></div>
+  </div>
+  <div class="sheet-back" id="settings">
+    <div class="sheet glass" role="dialog" aria-label="Settings">
+      <b>Settings</b>
+      <label for="url">Server URL<input id="url" value="http://127.0.0.1:8000"></label>
+      <label for="token">API token<input id="token" type="password" placeholder="Stored in Keychain" disabled></label>
+      <div class="end"><output id="testOut"></output><button class="btn" id="test">Test connection</button><button class="btn" id="done">Done</button></div>
+    </div>
+  </div>
+  <div class="sheet-back" id="addSource">
+    <form class="sheet glass" id="addForm" role="dialog" aria-label="Add blog source" novalidate>
+      <b>Add blog source</b>
+      <label for="feedUrl">RSS feed address<input id="feedUrl" type="url" placeholder="https://example.com/feed.xml" autocomplete="off"></label>
+      <label for="srcName">Name<input id="srcName" placeholder="Shown in the sidebar" autocomplete="off"></label>
+      <ul class="preview" id="preview"></ul>
+      <span class="hint">Only sites with an RSS feed can be added here. Other sites need a crawler written in code.</span>
+      <div class="end"><output id="addOut"></output><button type="button" class="btn" id="cancelAdd">Cancel</button><button type="button" class="btn" id="check">Check feed</button><button type="submit" class="btn primary" id="confirmAdd" disabled>Add source</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+const hostTheme = document.documentElement.dataset.theme;
+const posts = {
+  kv: { title: "Building a High-Performance Key-Value Store with RocksDB", domain: "example.com", score: 450, comments: 89, author: "alex_tech", age: "2h",
+    summary: "A walkthrough of building a production key-value store on RocksDB. It explains the log-structured merge tree, how writes go through the memtable and write-ahead log, and which compaction settings matter under heavy load.",
+    points: ["Writes are cheap because they append to a log and an in-memory table", "Bloom filters cut disk reads for missing keys", "Compaction style is the main trade-off between write and space cost"] },
+  stripe: { title: "How Stripe Reduced Payment Failures by 40% with Event Sourcing", domain: "example.com", score: 520, comments: 156, author: "payment_eng", age: "3h",
+    summary: "The post describes moving payment state from mutable rows to an append-only event log, which made retries safe and failures replayable.",
+    points: ["Every state change is an immutable event", "Idempotency keys make retries safe", "Replaying events reproduces production bugs"] },
+  ask: { title: "Ask HN: What's the best way to learn systems design?", domain: "news.ycombinator.com", score: 310, comments: 203, author: "curious_dev", age: "5h",
+    summary: "Commenters mostly recommend building and operating a small service over reading interview guides, then reading postmortems to see how systems fail.",
+    points: ["Run something real and watch it break", "Public postmortems are the most cited resource"] },
+  sqlite: { title: "SQLite's New JSONB Implementation Outperforms PostgreSQL", domain: "example.com", score: 680, comments: 412, author: "db_researcher", age: "7h",
+    summary: "Benchmarks compare SQLite's binary JSON format with PostgreSQL JSONB on single-node read workloads. SQLite wins on small documents; the comments dispute the methodology.",
+    points: ["Gains come from skipping text parsing", "Results cover single-writer workloads only", "Several commenters could not reproduce the largest gap"] },
+  rate: { title: "Show HN: Distributed Rate Limiter Built with Redis", domain: "github.com", score: 420, comments: 127, author: "open_source_dev", age: "9h",
+    summary: "An open-source token-bucket limiter that runs its check-and-decrement as one Redis script, so many app servers can share a limit without races.",
+    points: ["Atomic Lua script avoids read-modify-write races", "Falls back to a local limit if Redis is down"] }
+};
+const views = {
+  feed: { name: "Feed", sub: "Sent to the Streaming topic", items: [["sqlite"], ["stripe"], ["kv"], ["rate"], ["ask"]] },
+  picks: { name: "Picks", sub: "Recommended from your saves", items: [
+    ["kv", { fit: 5, topic: "storage engines", kind: "exploit", reason: "You saved two posts about LSM trees and compaction this week." }],
+    ["rate", { fit: 4, topic: "distributed systems", kind: "exploit", reason: "Close to your saved posts on coordination across servers." }],
+    ["ask", { fit: 3, topic: "career and learning", kind: "explore", reason: "A new topic for you, picked to test your interest." }]] },
+  saved: { name: "Saved", sub: "Newest save first", items: [["kv", { source: "manual" }], ["stripe", { source: "more" }], ["rate", { source: "auto" }]] },
+  blogs: { name: "Blogs", sub: "One summary per post", items: [] }
+};
+const blogs = [
+  { id: "b1", src: "anthropic-research", srcName: "Anthropic Research", title: "Sample post: Measuring how agents handle long tasks", cat: "Research", date: "Dec 2" },
+  { id: "b2", src: "meta-engineering", srcName: "Engineering at Meta", title: "Sample post: Cutting cold-start time in a large build system", cat: "Infrastructure", date: "Dec 1" },
+  { id: "b3", src: "google-research", srcName: "Google Research", title: "Sample post: A smaller model for on-device speech", cat: "Machine learning", date: "Nov 30" },
+  { id: "b4", src: "openai-developers", srcName: "OpenAI Developers", title: "Sample post: Patterns for reliable tool calling", cat: "Guides", date: "Nov 28" }
+];
+blogs.forEach(b => {
+  b.summary = "Placeholder summary for the mockup. The real app shows the one summary the blog watcher wrote for this post, followed by the full article text.";
+  b.points = [];
+});
+const motifs = [
+  '<path d="M60 130 150 60l90 80 80-90" stroke="#fff" stroke-width="5" fill="none"/><g fill="#fff"><circle cx="60" cy="130" r="16"/><circle cx="150" cy="60" r="22"/><circle cx="240" cy="140" r="14"/><circle cx="320" cy="50" r="20"/></g>',
+  '<g fill="#fff"><rect x="70" y="110" width="40" height="60" rx="8"/><rect x="130" y="85" width="40" height="85" rx="8"/><rect x="190" y="60" width="40" height="110" rx="8"/><rect x="250" y="30" width="40" height="140" rx="8"/></g>',
+  '<g stroke="#fff" stroke-width="10" stroke-linecap="round"><path d="M70 90v20M100 70v60M130 40v120M160 75v50M190 55v90M220 30v140M250 70v60M280 85v30M310 95v10"/></g>',
+  '<g fill="none" stroke="#fff" stroke-width="6"><rect x="60" y="55" width="80" height="60" rx="12"/><rect x="240" y="55" width="80" height="60" rx="12"/><rect x="150" y="125" width="80" height="50" rx="12"/><path d="M140 85h100M100 115v35h50M280 115v35h-50"/></g>'
+];
+const colors = [["#b4532a", "#f0b27a"], ["#1f5fbf", "#7fd0e8"], ["#5b2a9e", "#e48fc4"], ["#146c55", "#a5d86e"]];
+const art = (n, alt) => `<svg class="art" viewBox="0 0 380 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${alt}"><rect width="380" height="200" fill="${colors[n][0]}"/><circle cx="330" cy="180" r="150" fill="${colors[n][1]}" opacity=".55"/><circle cx="40" cy="0" r="90" fill="${colors[n][1]}" opacity=".3"/><g opacity=".9">${motifs[n]}</g></svg>`;
+blogs.forEach((b, i) => b.image = i);
+// HN posts use the linked page's preview image. Text posts such as Ask HN have none.
+Object.entries({ kv: 3, stripe: 1, sqlite: 0, rate: 2 }).forEach(([id, n]) => posts[id].image = n);
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const sources = [...new Set(blogs.map(b => b.src))].map(k => ({ key: k, name: blogs.find(b => b.src === k).srcName }));
+
+const icons = {
+  feed: '<path d="M4 6h16M4 12h16M4 18h10"/>', picks: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.300-3-5.3 3 1.200-6L3.400 9.300l6-.7z"/>',
+  saved: '<path d="M6 3h12v18l-6-4-6 4z"/>', blogs: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[k]}</svg>`;
+const $ = id => document.getElementById(id);
+const stars = n => `<span class="stars" aria-label="Fit ${n} of 5">${"●".repeat(n)}${"○".repeat(5 - n)}</span>`;
+const saveLabel = { manual: "Saved by you", more: "From More", auto: "Auto-saved pick" };
+const state = { view: "feed", source: null, sel: null, content: "data", conn: "online", query: "", filter: "" };
+
+function entries() {
+  let list = state.view === "blogs"
+    ? blogs.filter(b => !state.source || b.src === state.source).map(b => ({ id: b.id, post: b, extra: {}, blog: true }))
+    : views[state.view].items.map(([id, extra]) => ({ id, post: posts[id], extra: extra || {} }));
+  const q = state.query.toLowerCase();
+  if (q) list = list.filter(e => (e.post.title + " " + e.post.summary).toLowerCase().includes(q));
+  if (state.filter === "hot") list = list.filter(e => e.post.score >= 450);
+  if (state.filter === "exploit" || state.filter === "explore") list = list.filter(e => e.extra.kind === state.filter);
+  if (["manual", "more", "auto"].includes(state.filter)) list = list.filter(e => e.extra.source === state.filter);
+  return list;
+}
+
+function rowHTML(e) {
+  const p = e.post, x = e.extra;
+  const meta = e.blog
+    ? `<span class="tag">${p.srcName}</span><span>${p.cat}</span><span>${p.date}</span>`
+    : `<span>${p.domain}</span><span>▲ ${p.score}</span><span>${p.comments} comments</span><span>${p.age}</span>`;
+  const extra = x.fit ? `<div class="meta">${stars(x.fit)}<span class="tag">${x.topic}</span>${x.kind === "explore" ? '<span class="tag hot">Explore</span>' : ""}</div>`
+    : x.source ? `<div class="meta"><span class="tag">${saveLabel[x.source]}</span></div>` : "";
+  const thumb = p.image !== undefined ? `<span class="thumb">${art(p.image, "")}</span>` : "";
+  return `<button class="row" data-id="${e.id}" aria-current="${e.id === state.sel}">${thumb}<b>${p.title}</b><span class="snippet">${p.summary}</span><div class="meta">${meta}</div>${extra}</button>`;
+}
+
+function renderNav() {
+  const item = (v, label, ic, count, src) => `<button class="nav ${src ? "child" : ""}" data-view="${v}" data-src="${src || ""}" aria-current="${state.view === v && (state.source || "") === (src || "")}">${ic ? icon(ic) : ""}<span>${label}</span><span class="count">${count}</span></button>`;
+  $("sidebar").innerHTML = `<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="side-head">Hacker News</div>${["feed", "picks", "saved"].map(v => item(v, views[v].name, v, views[v].items.length)).join("")}
+    <div class="side-head">Company blogs</div>${item("blogs", "All blogs", "blogs", blogs.length)}${sources.map(s => item("blogs", s.name, "", blogs.filter(b => b.src === s.key).length, s.key)).join("")}
+    <button class="nav add-nav" data-add>+ Add source</button>
+    <div class="side-foot"><div class="status"><i class="dot"></i>${state.conn === "online" ? "Updated 2 min ago" : "Offline"}</div><button class="nav" data-settings>${icon("gear")}<span>Settings</span></button></div>`;
+  $("mnav").innerHTML = Object.entries(views).map(([k, v]) => `<button data-view="${k}" data-src="" aria-current="${state.view === k}">${v.name}</button>`).join("") + `<button data-settings>Settings</button>`;
+}
+
+function renderFilter() {
+  const opts = { feed: [["", "All scores"], ["hot", "450+ points"]], picks: [["", "All picks"], ["exploit", "Matches taste"], ["explore", "Explore"]],
+    saved: [["", "All saves"], ["manual", "By you"], ["more", "From More"], ["auto", "Auto-saved"]], blogs: [["", "All posts"]] }[state.view];
+  $("filter").innerHTML = opts.map(([v, l]) => `<option value="${v}" ${v === state.filter ? "selected" : ""}>${l}</option>`).join("");
+}
+
+function render() {
+  const view = views[state.view];
+  const list = state.content === "data" ? entries() : [];
+  if (!list.some(e => e.id === state.sel)) state.sel = list[0]?.id ?? null;
+  $("win").classList.toggle("offline", state.conn === "offline");
+  renderNav(); renderFilter();
+  $("listTitle").innerHTML = state.source ? sources.find(s => s.key === state.source).name : view.name;
+  $("listSub").innerHTML = view.sub + (state.view === "blogs" ? '<br><button class="btn add" data-add>+ Add source</button>' : "");
+  const blank = (t, s) => `<div class="blank"><b>${t}</b>${s}</div>`;
+  $("rows").innerHTML = state.content === "loading" ? '<div class="skel"><i></i><i></i><i></i></div>'.repeat(5)
+    : list.length ? list.map(rowHTML).join("")
+    : blank(state.query || state.filter ? "No matches" : "Nothing here yet", state.query || state.filter ? "Clear the search or filter to see everything." : state.view === "blogs" ? "Posts appear after the next daily run. Only recent ones are summarized." : "New items appear after the next hourly run.");
+  const e = list.find(x => x.id === state.sel);
+  if (!e) {
+    $("detail").innerHTML = `<div class="hero"></div>${blank(state.content === "loading" ? "Loading…" : "No selection", "Choose a post from the list.")}`;
+    $("actions").innerHTML = ""; return;
+  }
+  const p = e.post, x = e.extra;
+  const chips = [e.blog ? p.srcName : `▲ ${p.score}`, e.blog ? p.cat : `${p.comments} comments`, x.fit ? `Fit ${x.fit}/5` : null, x.topic, x.kind === "explore" ? "Explore" : x.kind ? "Matches taste" : null, x.source ? saveLabel[x.source] : null].filter(Boolean);
+  $("detail").innerHTML = `${p.image !== undefined ? `<div class="cover">${art(p.image, "Cover image of the post")}</div>` : ""}<header class="hero"><h2>${p.title}</h2><div class="meta">${e.blog ? p.date : `${p.domain} · by ${p.author} · ${p.age} ago`}</div><div class="chips">${chips.map(c => `<span class="chip glass">${c}</span>`).join("")}</div></header>
+    <article class="body">
+      ${x.reason ? `<div class="why"><h3>Why this was picked</h3><p>${x.reason}</p></div>` : ""}
+      <h3>Summary</h3><p>${p.summary}</p>
+      ${p.points.length ? `<h3>Key points</h3><ul>${p.points.map(k => `<li>${k}</li>`).join("")}</ul>` : ""}
+      ${p.image !== undefined ? `<figure><div class="frame">${art((p.image + 1) % 4, "Diagram from the post")}</div><figcaption>Image from the article (placeholder)</figcaption></figure>` : ""}
+      <details><summary>Show full article</summary><div><p>The crawled article text appears here, rendered from Markdown.</p><p>RocksDB uses a log-structured merge tree. Incoming writes land in a memtable and a write-ahead log, then flush to sorted files that compaction merges in the background.</p></div></details>
+    </article>`;
+  $("detail").scrollTop = 0;
+  $("actions").innerHTML = `<button class="glass prominent" data-act="Opens the article in your browser">Open article</button>${e.blog ? "" : '<button class="glass" data-act="Opens the Hacker News thread">Open on HN</button>'}<button class="glass" data-act="Link copied">Copy link</button>`;
+}
+
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("button"); if (!t) return;
+  const ctl = t.parentElement.dataset.ctl;
+  if (ctl === "theme") {
+    const theme = t.dataset.v || hostTheme;
+    theme ? document.documentElement.dataset.theme = theme : delete document.documentElement.dataset.theme;
+  }
+  if (ctl === "state") state.content = t.dataset.v;
+  if (ctl === "conn") state.conn = t.dataset.v;
+  if (ctl) { [...t.parentElement.children].forEach(b => b.setAttribute("aria-pressed", b === t)); render(); return; }
+  if (t.dataset.view) { Object.assign(state, { view: t.dataset.view, source: t.dataset.src || null, sel: null, filter: "" }); $("win").classList.remove("reading"); render(); }
+  if (t.classList.contains("row")) { state.sel = t.dataset.id; $("win").classList.add("reading"); render(); }
+  if (t.hasAttribute("data-settings")) { $("settings").classList.add("open"); $("url").focus(); }
+  if (t.hasAttribute("data-add")) openAdd();
+  if (t.dataset.act) { const old = t.textContent; t.textContent = t.dataset.act; setTimeout(() => t.textContent = old, 1400); }
+});
+$("back").onclick = () => $("win").classList.remove("reading");
+$("done").onclick = () => { $("settings").classList.remove("open"); $("testOut").textContent = ""; };
+$("test").onclick = () => $("testOut").textContent = state.conn === "online" ? "Connected" : "Can't connect. Is the tunnel running?";
+$("refresh").onclick = () => { const was = state.content; state.content = "loading"; render(); setTimeout(() => { state.content = was === "loading" ? "data" : was; render(); }, 700); };
+$("search").oninput = e => { state.query = e.target.value; render(); };
+$("filter").onchange = e => { state.filter = e.target.value; render(); };
+$("copyCmd").onclick = async e => { try { await navigator.clipboard.writeText($("cmd").textContent); e.target.textContent = "Copied"; } catch { e.target.textContent = "Select and copy"; } };
+function openAdd() {
+  $("addForm").reset(); resetCheck();
+  $("addSource").classList.add("open"); $("feedUrl").focus();
+}
+const closeAdd = () => $("addSource").classList.remove("open");
+function resetCheck() { $("preview").innerHTML = ""; $("addOut").textContent = ""; $("confirmAdd").disabled = true; }
+$("cancelAdd").onclick = closeAdd;
+$("feedUrl").oninput = resetCheck;
+$("check").onclick = () => {
+  resetCheck();
+  let url;
+  try { url = new URL($("feedUrl").value.trim()); } catch {}
+  if (!url || !/^https?:$/.test(url.protocol)) { $("addOut").textContent = "Enter a full web address."; return; }
+  if (state.conn === "offline") { $("addOut").textContent = "Server unreachable."; return; }
+  if (!$("srcName").value.trim()) $("srcName").value = url.hostname.replace(/^www\./, "");
+  $("preview").innerHTML = "<li>Sample post: newest entry in the feed</li><li>Sample post: second entry</li><li>Sample post: third entry</li>";
+  $("addOut").textContent = "Feed found";
+  $("confirmAdd").disabled = false;
+};
+$("addForm").onsubmit = e => {
+  e.preventDefault();
+  if ($("confirmAdd").disabled) return;
+  const key = "new-" + sources.length;
+  sources.push({ key, name: esc($("srcName").value.trim() || "New source") });
+  Object.assign(state, { view: "blogs", source: key, sel: null, filter: "", query: "", content: "data" });
+  $("search").value = "";
+  closeAdd(); render();
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("done").onclick(); closeAdd(); } });
+
+document.querySelectorAll(".seg").forEach(s => s.children[0].setAttribute("aria-pressed", "true"));
+state.view = "picks";
+render();
+</script>
+</body>
+</html>

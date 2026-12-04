@@ -106,6 +106,7 @@ python scripts/run_bot.py                        # Start Telegram bot
 4. **Delivery Pipeline**: Summaries → Telegram Bot → the group's Streaming topic (the only delivery target; DM users get no summaries; skips posts that were recommended)
 5. **Discussion Flow**: User ↔ Bot ↔ OpenAI (future)
 6. **Blog Watcher** (daily, separate job): company blogs (RSS, JSON API, HTML or headless Chrome) → `blog_posts` → one summary per post → "Blogs" forum topic, see [docs/blog-watcher.md](docs/blog-watcher.md). Add a site with the `add-blog-source` skill
+7. **App API** (read-only): PostgreSQL + RocksDB → FastAPI → macOS app over an SSH tunnel, see [docs/macos-app.md](docs/macos-app.md)
 
 ## AI Agents
 
@@ -221,6 +222,7 @@ uv sync
 - **[docs/recommendation-exploration.md](docs/recommendation-exploration.md)** - Explore/exploit: topic record, budget, Thompson sampling, metrics
 - **[docs/blog-watcher.md](docs/blog-watcher.md)** - Blog watcher: watched sites, rules, adding a site, operations
 - **[docs/configuration.md](docs/configuration.md)** - Environment variable reference
+- **[docs/macos-app.md](docs/macos-app.md)** - macOS app and its read-only API
 - **[backend/README.md](backend/README.md)** - Backend quick start
 - **[README.md](README.md)** - Project overview
 

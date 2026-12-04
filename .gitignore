@@ -220,3 +220,6 @@ infra/terraform.tfvars
 
 # Saved site responses the crawler tests read
 !backend/tests/fixtures/**/*.json
+
+# Sample data the macOS app bundles
+!macos/Sources/HNPalKit/Fixtures/*.json

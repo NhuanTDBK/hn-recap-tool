@@ -125,6 +125,7 @@ class PostgresBlogPostRepository:
         published_at: datetime | None,
         *,
         title: str | None = None,
+        image_url: str | None = None,
     ) -> None:
         await self._update(
             post_id,
@@ -138,6 +139,7 @@ class PostgresBlogPostRepository:
             # The listing's date wins; the post page only fills a gap.
             published_at=func.coalesce(BlogPost.published_at, published_at),
             **({"title": title.replace("\x00", "")} if title else {}),
+            **({"image_url": image_url.replace("\x00", "")} if image_url else {}),
         )
 
     async def record_fetch_error(self, post_id, error: str, max_attempts: int) -> None:

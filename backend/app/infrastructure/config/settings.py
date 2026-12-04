@@ -113,6 +113,11 @@ class Settings(BaseSettings):
     # Telegram message formatting
     telegram_full_summary_max_length: int = 4000  # Show More cap; under Telegram's 4096 to leave room for title/links
 
+    # App API (read-only, reached through an SSH tunnel; docs/macos-app.md)
+    api_token: Optional[str] = None  # unset = only this machine may read
+    api_host: str = "127.0.0.1"  # used by scripts/run_api.py
+    api_port: int = 8000
+
     # CORS
     cors_origins: list[str] = ["http://localhost:3000"]
 

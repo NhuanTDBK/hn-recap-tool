@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HN Pal Layout Ideas</title>
+<style>
+/* Layout: one macOS window, two directions. Magazine = image grid with floating glass tabs. Briefing = one reading column with a floating glass dock. */
+:root {
+  --accent: #e8590c; --accent-ink: #fff; --ink: #1d1d1f; --muted: #66666d; --line: rgba(0,0,0,.09);
+  --content: #fff; --card: #f6f6f8; --glass: rgba(255,255,255,.6); --edge: rgba(255,255,255,.9); --shadow: 0 8px 28px rgba(20,20,50,.18);
+  --wall: radial-gradient(900px 600px at 8% 12%, #ffb27a 0, transparent 60%), radial-gradient(800px 700px at 88% 8%, #8fb4ff 0, transparent 62%), radial-gradient(900px 700px at 70% 100%, #c8a2ff 0, transparent 60%), #dfe3ee;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ff7a33; --accent-ink: #1b0d04; --ink: #f2f2f4; --muted: #a2a2ab; --line: rgba(255,255,255,.1);
+    --content: #1c1c20; --card: #26262c; --glass: rgba(58,58,68,.55); --edge: rgba(255,255,255,.17); --shadow: 0 10px 30px rgba(0,0,0,.5);
+    --wall: radial-gradient(900px 600px at 8% 12%, #7a3410 0, transparent 60%), radial-gradient(800px 700px at 88% 8%, #1d346e 0, transparent 62%), radial-gradient(900px 700px at 70% 100%, #43246b 0, transparent 60%), #101015;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --accent: #ff7a33; --accent-ink: #1b0d04; --ink: #f2f2f4; --muted: #a2a2ab; --line: rgba(255,255,255,.1);
+  --content: #1c1c20; --card: #26262c; --glass: rgba(58,58,68,.55); --edge: rgba(255,255,255,.17); --shadow: 0 10px 30px rgba(0,0,0,.5);
+  --wall: radial-gradient(900px 600px at 8% 12%, #7a3410 0, transparent 60%), radial-gradient(800px 700px at 88% 8%, #1d346e 0, transparent 62%), radial-gradient(900px 700px at 70% 100%, #43246b 0, transparent 60%), #101015;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--wall); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.glass { background: var(--glass); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 1px solid var(--edge); box-shadow: var(--shadow), inset 0 1px 0 var(--edge); }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.seg { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 3px; border-radius: 999px; }
+.seg button { padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.pitch { text-align: center; max-width: 640px; margin: 0 auto; }
+.window { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 1180px; margin: 0 auto; border-radius: 22px; overflow: hidden; background: var(--content); box-shadow: 0 30px 80px rgba(0,0,0,.3); }
+.scroll { height: 100%; overflow-y: auto; }
+.lights { position: absolute; z-index: 4; top: 20px; left: 18px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.art { display: block; width: 100%; height: 100%; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; align-items: center; }
+.tag { border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; color: var(--ink); font-size: 11px; }
+.btn { border-radius: 999px; padding: 6px 14px; font-weight: 600; border: 1px solid var(--line); text-align: center; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+/* Idea 1: magazine */
+.tabs { position: absolute; z-index: 3; top: 10px; left: 50%; transform: translateX(-50%); }
+.grid-wrap { padding: 66px 22px 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-content: start; }
+.card { text-align: left; background: var(--card); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card:hover { box-shadow: var(--shadow); }
+.card .img { height: 130px; }
+.card .txt { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.card b { font-size: 14px; line-height: 1.3; }
+.card p { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card.noimg p { -webkit-line-clamp: 9; }
+.card.lead { grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr 1fr; }
+.card.lead .img { height: 100%; min-height: 220px; }
+.card.lead .txt { justify-content: center; padding: 22px; }
+.card.lead b { font-size: 22px; }
+.reader { position: absolute; z-index: 6; inset: 0; background: rgba(0,0,0,.35); display: flex; justify-content: center; padding: 24px 12px 0; }
+.sheet { width: min(680px, 100%); background: var(--content); border-radius: 20px 20px 0 0; overflow-y: auto; box-shadow: var(--shadow); }
+.sheet .img { height: 220px; }
+.body { padding: 20px 26px 30px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.6; }
+.body h2 { font-size: 21px; line-height: 1.25; text-wrap: balance; }
+.body ul { padding-left: 18px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.close { position: sticky; top: 10px; float: right; margin: 10px 10px -44px 0; z-index: 2; border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+
+/* Idea 2: briefing */
+.column { max-width: 660px; margin: 0 auto; padding: 52px 18px 100px; display: flex; flex-direction: column; gap: 8px; }
+.column > header h1 { font-size: 27px; }
+.column > header p { color: var(--muted); }
+.group { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 18px; border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+.item { border-bottom: 1px solid var(--line); }
+.item > button { display: flex; gap: 14px; width: 100%; text-align: left; padding: 12px 0; align-items: flex-start; }
+.item .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.item b { font-size: 15px; line-height: 1.3; }
+.item .img { width: 96px; height: 72px; border-radius: 10px; overflow: hidden; flex: none; }
+.item .more { padding: 0 0 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6; }
+.item .more ul { padding-left: 18px; }
+.item .more .img { width: 100%; height: 190px; }
+.why { border-left: 3px solid var(--accent); padding-left: 10px; }
+.dock { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); border-radius: 26px; padding: 5px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.dock .seg { padding: 0; }
+.dock input { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; width: 140px; }
+.addbar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.addbar input { border: 1px solid var(--line); background: var(--content); border-radius: 999px; padding: 6px 12px; flex: 1; min-width: 180px; }
+.addbar output { color: var(--muted); width: 100%; }
+.empty { grid-column: 1 / -1; color: var(--muted); padding: 30px 0; text-align: center; }
+
+@media (max-width: 640px) {
+  .lights { display: none; }
+  .tabs { width: max-content; max-width: calc(100% - 16px); }
+  .tabs button { padding: 4px 9px; }
+  .card.lead { grid-template-columns: 1fr; }
+  .card.lead .img { height: 150px; min-height: 0; }
+  .grid-wrap { padding: 66px 12px 20px; }
+  .item .img { width: 68px; height: 54px; }
+}
+</style>
+</head>
+<body>
+<div class="pick">
+  <div class="seg glass" id="ideaSeg"><button data-idea="mag">Idea 1 · Magazine</button><button data-idea="brief">Idea 2 · Briefing</button></div>
+</div>
+<p class="pitch" id="pitch"></p>
+<div class="window" id="win"></div>
+
+<script>
+const motifs = [
+  '<path d="M60 130 150 60l90 80 80-90" stroke="#fff" stroke-width="5" fill="none"/><g fill="#fff"><circle cx="60" cy="130" r="16"/><circle cx="150" cy="60" r="22"/><circle cx="240" cy="140" r="14"/><circle cx="320" cy="50" r="20"/></g>',
+  '<g fill="#fff"><rect x="70" y="110" width="40" height="60" rx="8"/><rect x="130" y="85" width="40" height="85" rx="8"/><rect x="190" y="60" width="40" height="110" rx="8"/><rect x="250" y="30" width="40" height="140" rx="8"/></g>',
+  '<g stroke="#fff" stroke-width="10" stroke-linecap="round"><path d="M70 90v20M100 70v60M130 40v120M160 75v50M190 55v90M220 30v140M250 70v60M280 85v30M310 95v10"/></g>',
+  '<g fill="none" stroke="#fff" stroke-width="6"><rect x="60" y="55" width="80" height="60" rx="12"/><rect x="240" y="55" width="80" height="60" rx="12"/><rect x="150" y="125" width="80" height="50" rx="12"/><path d="M140 85h100M100 115v35h50M280 115v35h-50"/></g>'
+];
+const colors = [["#b4532a", "#f0b27a"], ["#1f5fbf", "#7fd0e8"], ["#5b2a9e", "#e48fc4"], ["#146c55", "#a5d86e"]];
+const art = n => `<svg class="art" viewBox="0 0 380 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="380" height="200" fill="${colors[n][0]}"/><circle cx="330" cy="180" r="150" fill="${colors[n][1]}" opacity=".55"/><g opacity=".9">${motifs[n]}</g></svg>`;
+
+// Sample data. "kinds" says which sections a post belongs to.
+const posts = [
+  { id: "kv", kinds: ["picks", "saved", "feed"], day: "Today", title: "Building a High-Performance Key-Value Store with RocksDB", from: "example.com", info: "▲ 450 · 89 comments", img: 3, why: "You saved two posts about LSM trees and compaction this week.", summary: "A walkthrough of building a production key-value store on RocksDB: the log-structured merge tree, the write path and the compaction settings that matter under load.", points: ["Writes append to a log and an in-memory table", "Bloom filters cut disk reads for missing keys"] },
+  { id: "sqlite", kinds: ["feed"], day: "Today", title: "SQLite's New JSONB Implementation Outperforms PostgreSQL", from: "example.com", info: "▲ 680 · 412 comments", img: 0, summary: "Benchmarks compare SQLite's binary JSON format with PostgreSQL JSONB on single-node reads. The comments dispute the methodology.", points: ["Gains come from skipping text parsing", "Single-writer workloads only"] },
+  { id: "b1", kinds: ["blogs"], day: "Today", title: "Sample post: Measuring how agents handle long tasks", from: "Anthropic Research", info: "Research", img: 2, summary: "Placeholder summary. The real app shows the one summary the blog watcher wrote for this post.", points: [] },
+  { id: "ask", kinds: ["picks", "feed"], day: "Today", title: "Ask HN: What's the best way to learn systems design?", from: "news.ycombinator.com", info: "▲ 310 · 203 comments", why: "A new topic for you, picked to test your interest.", summary: "Commenters mostly recommend building and running a small service over reading interview guides, then reading public postmortems to see how real systems fail.", points: ["Run something real and watch it break", "Public postmortems are cited most"] },
+  { id: "rate", kinds: ["picks", "saved", "feed"], day: "Yesterday", title: "Show HN: Distributed Rate Limiter Built with Redis", from: "github.com", info: "▲ 420 · 127 comments", img: 2, why: "Close to your saved posts on coordination across servers.", summary: "A token-bucket limiter that runs check-and-decrement as one Redis script, so many servers share a limit without races.", points: ["Atomic script avoids races", "Local fallback if Redis is down"] },
+  { id: "b2", kinds: ["blogs"], day: "Yesterday", title: "Sample post: Cutting cold-start time in a large build system", from: "Engineering at Meta", info: "Infrastructure", img: 1, summary: "Placeholder summary. The real app shows the one summary the blog watcher wrote for this post.", points: [] },
+  { id: "stripe", kinds: ["saved", "feed"], day: "Yesterday", title: "How Stripe Reduced Payment Failures by 40% with Event Sourcing", from: "example.com", info: "▲ 520 · 156 comments", img: 1, summary: "Payment state moved from mutable rows to an append-only event log, which made retries safe and failures replayable.", points: ["Every change is an immutable event", "Idempotency keys make retries safe"] }
+];
+const tabs = [["picks", "Picks"], ["feed", "Feed"], ["blogs", "Blogs"], ["saved", "Saved"]];
+const pitches = {
+  mag: "Browse by picture. Section tabs float in glass over an image grid, and a post opens in a reading sheet. Best for skimming; shows fewer words per screen than a list.",
+  brief: "Read it like a morning paper. Hacker News and blogs share one column grouped by day, posts expand in place, and a glass dock filters. Best for catching up; weaker for jumping between old posts."
+};
+const state = { idea: "mag", tab: "picks", open: null, query: "", adding: false, added: "" };
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const lights = '<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>';
+const seg = list => list.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${state.tab === k}">${l}</button>`).join("");
+const meta = p => `<div class="meta"><span class="tag">${p.from}</span><span>${p.info}</span></div>`;
+const points = p => p.points.length ? `<ul>${p.points.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
+const actions = '<div class="actions"><button class="btn primary" data-act="Opens in browser">Open article</button><button class="btn" data-act="Link copied">Copy link</button></div>';
+const addBar = () => state.tab !== "blogs" ? "" : state.adding
+  ? `<form class="addbar" id="addForm" novalidate><input id="feed" type="url" aria-label="RSS feed address" placeholder="RSS feed address"><button class="btn primary" type="submit">Add source</button><button class="btn" type="button" data-adding="0">Cancel</button><output id="addOut"></output></form>`
+  : `<div class="addbar"><button class="btn" data-adding="1">+ Add source</button>${state.added ? `<span class="meta">Added ${state.added}. Posts appear after the next daily run.</span>` : ""}</div>`;
+
+function matches(p) { return (p.title + " " + p.summary).toLowerCase().includes(state.query.toLowerCase()); }
+
+function magazine() {
+  const list = posts.filter(p => p.kinds.includes(state.tab));
+  const open = posts.find(p => p.id === state.open);
+  return `${lights}<nav class="tabs seg glass">${seg(tabs)}</nav>
+  <div class="scroll"><div class="grid-wrap">${addBar()}${list.map((p, i) => `<button class="card ${i === 0 ? "lead" : ""} ${p.img === undefined ? "noimg" : ""}" data-open="${p.id}">
+    ${p.img !== undefined ? `<span class="img">${art(p.img)}</span>` : ""}<span class="txt">${meta(p)}<b>${p.title}</b><p>${p.summary}</p></span></button>`).join("")}</div></div>
+  ${open ? `<div class="reader" data-shut><div class="sheet" role="dialog" aria-label="${esc(open.title)}"><button class="close glass" data-shutbtn>Close</button>${open.img !== undefined ? `<div class="img">${art(open.img)}</div>` : ""}
+    <div class="body"><h2>${open.title}</h2>${meta(open)}${open.why && state.tab === "picks" ? `<p class="why">${open.why}</p>` : ""}<p>${open.summary}</p>${points(open)}${actions}</div></div></div>` : ""}`;
+}
+
+function briefItems() {
+  const list = posts.filter(p => (state.tab === "all" || p.kinds.includes(state.tab)) && matches(p));
+  if (!list.length) return '<p class="empty">No matches. Clear the search to see everything.</p>';
+  let day = "";
+  return list.map(p => {
+    const head = p.day !== day ? `<div class="group">${day = p.day}</div>` : "";
+    const isOpen = state.open === p.id;
+    return `${head}<article class="item"><button data-open="${p.id}" aria-expanded="${isOpen}"><span class="txt">${meta(p)}<b>${p.title}</b>${p.why ? `<span class="why">${p.why}</span>` : ""}</span>${p.img !== undefined && !isOpen ? `<span class="img">${art(p.img)}</span>` : ""}</button>
+      ${isOpen ? `<div class="more">${p.img !== undefined ? `<div class="img">${art(p.img)}</div>` : ""}<p>${p.summary}</p>${points(p)}${actions}</div>` : ""}</article>`;
+  }).join("");
+}
+
+function briefing() {
+  return `${lights}<div class="scroll"><div class="column"><header><h1>Thursday, December 3</h1><p>3 picks for you, 5 stories, 2 blog posts</p></header>${addBar()}<div id="items">${briefItems()}</div></div></div>
+  <div class="dock glass"><div class="seg">${seg([["all", "Everything"], ...tabs])}</div><input id="search" type="search" placeholder="Search" aria-label="Search" value="${esc(state.query)}"></div>`;
+}
+
+function render() {
+  const top = $("win").querySelector(".scroll")?.scrollTop || 0;
+  $("win").innerHTML = state.idea === "mag" ? magazine() : briefing();
+  $("win").querySelector(".scroll").scrollTop = top;
+  $("pitch").textContent = pitches[state.idea];
+  [...$("ideaSeg").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.idea === state.idea));
+}
+
+document.addEventListener("click", e => {
+  if (e.target.hasAttribute("data-shut")) { state.open = null; return render(); }
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.idea) Object.assign(state, { idea: t.dataset.idea, tab: t.dataset.idea === "mag" ? "picks" : "all", open: null, query: "", adding: false });
+  else if (t.dataset.tab) { Object.assign(state, { tab: t.dataset.tab, open: null, adding: false }); $("win").querySelector(".scroll").scrollTop = 0; }
+  else if (t.dataset.open) state.open = state.open === t.dataset.open ? null : t.dataset.open;
+  else if (t.hasAttribute("data-shutbtn")) state.open = null;
+  else if (t.dataset.adding) state.adding = t.dataset.adding === "1";
+  else if (t.dataset.act) { const old = t.textContent; t.textContent = t.dataset.act; setTimeout(() => t.textContent = old, 1400); return; }
+  else return;
+  render();
+});
+document.addEventListener("input", e => { if (e.target.id === "search") { state.query = e.target.value; $("items").innerHTML = briefItems(); } });
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  let url; try { url = new URL($("feed").value.trim()); } catch {}
+  if (!url || !/^https?:$/.test(url.protocol)) { $("addOut").textContent = "Enter a full web address."; return; }
+  state.added = esc(url.hostname); state.adding = false; render();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && state.open) { state.open = null; render(); } });
+render();
+</script>
+</body>
+</html>

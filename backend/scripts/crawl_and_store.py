@@ -32,6 +32,7 @@ from app.infrastructure.repositories.postgres.post_repo import PostgresPostRepos
 from app.infrastructure.services.firebase_hn_client import FirebaseHNClient
 from app.infrastructure.services.enhanced_content_extractor import EnhancedContentExtractor
 from app.infrastructure.services.markdown_cleaner import html_to_clean_markdown
+from app.infrastructure.services.og_image import find_og_image
 from app.infrastructure.storage.rocksdb_store import RocksDBContentStore
 from markitdown import MarkItDown
 
@@ -254,7 +255,8 @@ class HNCrawler:
                         has_text=has_text,
                         has_markdown=has_markdown,
                         content_length=content_length,
-                        error=None if success else "Content extraction failed"
+                        error=None if success else "Content extraction failed",
+                        image_url=find_og_image(html_content, url)
                     )
 
                 logger.info(f"  ✓ Updated database")

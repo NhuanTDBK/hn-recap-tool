@@ -15,6 +15,7 @@ against a saved fixture.
 
 import json
 from abc import ABC, abstractmethod
+from dataclasses import replace
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -29,6 +30,7 @@ from app.infrastructure.services.enhanced_content_extractor import (
     EnhancedContentExtractor,
 )
 from app.infrastructure.services.headless_browser import HeadlessBrowser
+from app.infrastructure.services.og_image import find_og_image
 
 MIN_ARTICLE_CHARS = 200  # shorter than this is an error page or a bot check, not a post
 MIN_EXCERPT_CHARS = 80  # a shorter feed description says too little to summarize from
@@ -123,7 +125,8 @@ class BaseBlogSource(ABC):
         html = await self.fetch_article_html(url)
         if html.lstrip().startswith("%PDF"):
             raise BlogFetchError(f"{url} is a PDF")
-        return self.parse_article(html)
+        # Read here, not in parse_article, so sites that override that get images too.
+        return replace(self.parse_article(html), image_url=find_og_image(html, url))
 
     def parse_article(self, html: str) -> ArticleContent:
         """Extract the text and date from a post page."""

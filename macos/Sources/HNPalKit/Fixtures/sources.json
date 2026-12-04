@@ -1,0 +1,18 @@
+[
+ {
+  "key": "anthropic-research",
+  "name": "Anthropic Research"
+ },
+ {
+  "key": "meta-engineering",
+  "name": "Engineering at Meta"
+ },
+ {
+  "key": "google-research",
+  "name": "Google Research"
+ },
+ {
+  "key": "openai-developers",
+  "name": "OpenAI Developers"
+ }
+]

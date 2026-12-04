@@ -246,6 +246,7 @@ class PostgresPostRepository(PostRepository):
         has_markdown: bool = False,
         content_length: Optional[int] = None,
         error: Optional[str] = None,
+        image_url: Optional[str] = None,
     ) -> None:
         """Update crawl status for a post.
 
@@ -257,7 +258,9 @@ class PostgresPostRepository(PostRepository):
             has_markdown: Whether markdown content exists
             content_length: Length of extracted content
             error: Error message if failed
+            image_url: The page's og:image; None keeps what is stored
         """
+        image = {"image_url": image_url.replace("\x00", "")} if image_url else {}
         stmt = (
             update(PostModel)
             .where(PostModel.hn_id == hn_id)
@@ -272,6 +275,7 @@ class PostgresPostRepository(PostRepository):
                 crawl_retry_count=PostModel.crawl_retry_count + 1
                 if not is_success
                 else 0,
+                **image,
             )
         )
 

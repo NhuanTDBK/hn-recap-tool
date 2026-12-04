@@ -55,6 +55,33 @@ services:
         max-file: "3"
     mem_limit: ${BOT_MEM_LIMIT:-256m}
 
+  # Read-only API for the macOS app (docs/macos-app.md). Published on the host's loopback only:
+  # reach it through an SSH tunnel. Needs API_TOKEN in .env, or every request but health is refused.
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    image: ${WORKER_IMAGE_NAME:-hnpal-app}  # reuse built image
+    container_name: ${API_CONTAINER_NAME:-hnpal-api}
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+    environment:
+      - DATA_DIR=${APP_DATA_DIR:-/app/data}
+      - PYTHONPATH=/app
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@${POSTGRES_HOST:-infra-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-hn_pal}
+    env_file: .env
+    volumes:
+      - rocksdb_data:${APP_DATA_DIR:-/app/data}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+    mem_limit: ${API_MEM_LIMIT:-256m}
+
 volumes:
   rocksdb_data:
     driver: local

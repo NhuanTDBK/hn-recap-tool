@@ -64,6 +64,7 @@ class Post(Base):
     crawl_error = Column(Text)
     crawled_at = Column(TIMESTAMP(timezone=True))
     content_length = Column(Integer)  # Length of extracted text
+    image_url = Column(Text)  # og:image of the page, shown by the app
 
     # Summary (populated by summarization pipeline)
     summary = Column(Text)
@@ -464,6 +465,7 @@ class BlogPost(Base):
 
     # Article text. Stored here, not in RocksDB: the volume is tiny and RocksDB is keyed by hn_id.
     content_markdown = Column(Text, nullable=True)
+    image_url = Column(Text, nullable=True)  # og:image of the post page
     content_status = Column(String(10), nullable=False, default="pending", server_default="pending")
     fetch_attempts = Column(Integer, nullable=False, default=0, server_default="0")
     fetch_error = Column(Text, nullable=True)

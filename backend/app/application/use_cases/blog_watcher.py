@@ -60,6 +60,7 @@ class BlogPostRepository(Protocol):
         published_at: datetime | None,
         *,
         title: str | None = None,
+        image_url: str | None = None,
     ) -> None: ...
 
     async def record_fetch_error(
@@ -306,7 +307,11 @@ class BlogWatcherUseCase:
             result["fetch_failed"] += 1
             return
         await self.repo.save_content(
-            post.id, article.markdown, article.published_at, title=article.title
+            post.id,
+            article.markdown,
+            article.published_at,
+            title=article.title,
+            image_url=article.image_url,
         )
         result["fetched"] += 1
 
