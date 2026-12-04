@@ -4,8 +4,17 @@ import SwiftUI
 
 struct ConnectionBanner: View {
     let notice: Notice
-    private let command = "ssh -N -L 8000:localhost:8000 vibe-vm"
+    let tunnel: SSHTunnel
+    let retry: () -> Void
     @State private var copied = false
+
+    private var command: String { tunnel.command ?? "ssh -N -L 8000:localhost:8000 \(SSHTunnel.defaultHost)" }
+
+    private var advice: String {
+        guard let host = tunnel.host else { return "Start the SSH tunnel, then press Refresh." }
+        if let failure = tunnel.failure { return "The SSH tunnel to \(host) failed: \(failure)" }
+        return "The server is not answering through the SSH tunnel to \(host)."
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -13,7 +22,14 @@ struct ConnectionBanner: View {
             case .unreachable:
                 Label("Can't reach the server", systemImage: "wifi.exclamationmark")
                     .font(.headline)
-                Text("Start the SSH tunnel, then press Refresh.")
+                Text(advice)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                if tunnel.host != nil {
+                    Button("Try again", action: retry)
+                    Text("To see more, run this in a terminal:")
+                        .font(.callout)
+                }
                 HStack {
                     Text(command)
                         .font(.system(.callout, design: .monospaced))
@@ -28,6 +44,7 @@ struct ConnectionBanner: View {
                 Label(message, systemImage: "exclamationmark.triangle")
             }
         }
+        .frame(maxWidth: 480, alignment: .leading)
         .padding(16)
         .glassEffect(.regular.tint(.red.opacity(0.3)), in: .rect(cornerRadius: 20))
     }
@@ -119,7 +136,10 @@ struct AddSourceSheet: View {
 
 struct SettingsView: View {
     let model: AppModel
+    let tunnel: SSHTunnel
     @AppStorage("serverURL") private var storedServer = HTTPClient.defaultServer
+    @AppStorage("sshHost") private var storedHost = SSHTunnel.defaultHost
+    @State private var host = ""
     @AppStorage(Theme.key) private var themeHex = Theme.defaultHex
     @State private var server = ""
     @State private var token = ""
@@ -136,6 +156,10 @@ struct SettingsView: View {
             SwiftUI.Section("Server") {
                 TextField("Server URL", text: $server)
                 SecureField("API token", text: $token, prompt: Text("API_TOKEN from the server's .env"))
+                TextField("SSH host", text: $host, prompt: Text("Empty: no tunnel"))
+                Text("The app opens an SSH tunnel to this host while it runs. It needs key login without a prompt.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 HStack {
                     Button("Test connection", action: test)
                     Button("Save and reconnect", action: save)
@@ -158,6 +182,7 @@ struct SettingsView: View {
         .onAppear {
             guard !model.isSample else { return }
             server = storedServer
+            host = storedHost
             token = TokenStore.load() ?? ""
         }
     }
@@ -166,10 +191,14 @@ struct SettingsView: View {
         Binding(get: { Theme.color(themeHex) }, set: { themeHex = $0.hex ?? themeHex })
     }
 
-    private var client: HTTPClient { HTTPClient(server: server, token: token) }
+    /// A client for what is typed in, with the tunnel pointed there.
+    private func connectedClient() -> HTTPClient {
+        tunnel.configure(host: host, server: server)
+        return HTTPClient(server: server, token: token) { [tunnel] in await tunnel.ensure() }
+    }
 
     private func test() {
-        let client = client
+        let client = connectedClient()
         busy = true
         result = ""
         Task {
@@ -178,7 +207,7 @@ struct SettingsView: View {
                 _ = try await client.blogSources()
                 result = "Connected."
             } catch {
-                result = error.localizedDescription
+                result = tunnel.failure.map { "SSH tunnel: \($0)" } ?? error.localizedDescription
             }
             busy = false
         }
@@ -186,9 +215,10 @@ struct SettingsView: View {
 
     private func save() {
         storedServer = server
+        storedHost = host
         let saved = TokenStore.save(token.trimmingCharacters(in: .whitespacesAndNewlines))
         result = saved ? "Saved." : "The Keychain refused to store the token."
-        let client = client
+        let client = connectedClient()
         Task { await model.use(client) }
     }
 }

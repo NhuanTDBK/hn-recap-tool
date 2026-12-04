@@ -57,9 +57,12 @@ public struct HTTPClient: APIClientProtocol {
     private let base: URL?
     private let token: String
     private let session: URLSession
+    private let connect: (@Sendable () async -> Void)?
 
-    public init(server: String, token: String) {
+    /// `connect` runs before each request, to open whatever the request travels through.
+    public init(server: String, token: String, connect: (@Sendable () async -> Void)? = nil) {
         base = Self.validated(server)
+        self.connect = connect
         self.token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
@@ -112,6 +115,8 @@ public struct HTTPClient: APIClientProtocol {
         if !items.isEmpty { url.append(queryItems: items) }
         var request = URLRequest(url: url)
         if !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+
+        await connect?()
 
         let data: Data
         let response: URLResponse
