@@ -3,6 +3,7 @@
 import base64
 import binascii
 from datetime import datetime
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -42,6 +43,12 @@ def decode_cursor(cursor: str | None) -> Position | None:
         raise HTTPException(400, "Bad cursor") from error
 
 
+def domain_of(url: str | None) -> str:
+    """The linked site, for rows stored without one. A post with no link lives on Hacker News."""
+    host = (urlsplit(url or "").hostname or "").removeprefix("www.")
+    return host or "news.ycombinator.com"
+
+
 def post_card(
     post: Post, summary: str | None, key_points: list, **extra
 ) -> schemas.PostCard:
@@ -50,7 +57,7 @@ def post_card(
         hn_id=post.hn_id,
         title=post.title or "(untitled)",
         url=post.url or None,
-        domain=post.domain or "news.ycombinator.com",
+        domain=post.domain or domain_of(post.url),
         score=post.score or 0,
         comments=post.comment_count or 0,
         created_at=post.created_at,

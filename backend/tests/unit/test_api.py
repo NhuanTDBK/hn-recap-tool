@@ -15,7 +15,7 @@ from app.infrastructure.services.og_image import find_og_image
 from app.infrastructure.storage import article_reader
 from app.presentation.api import deps
 from app.presentation.api.app import create_app
-from app.presentation.api.routes import decode_cursor, encode_cursor
+from app.presentation.api.routes import decode_cursor, domain_of, encode_cursor
 
 NOW = datetime(2026, 12, 4, 9, 30, 15, 123456, tzinfo=timezone.utc)
 TOKEN = "test-token"
@@ -258,3 +258,15 @@ async def test_article_reader_reopens_after_a_miss(monkeypatch, tmp_path):
     now[0] = article_reader.REOPEN_AFTER_SECONDS
     assert await reader.markdown(1) == "text"
     assert opened == [True, True]
+
+
+@pytest.mark.parametrize(
+    ("url", "domain"),
+    [
+        ("https://www.github.com/NebuSec/ArtexPot", "github.com"),
+        (None, "news.ycombinator.com"),
+        ("", "news.ycombinator.com"),
+    ],
+)
+def test_domain_comes_from_the_link_when_none_is_stored(url, domain):
+    assert domain_of(url) == domain
