@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     @Bindable var model: AppModel
+    let tunnel: SSHTunnel
     @State var showAddSource: Bool
 
     var body: some View {
@@ -36,7 +37,7 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             if let notice = model.banner {
-                ConnectionBanner(notice: notice)
+                ConnectionBanner(notice: notice, tunnel: tunnel) { Task { await model.refresh() } }
                     .padding(.bottom, 72)
             }
         }

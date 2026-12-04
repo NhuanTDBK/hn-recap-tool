@@ -13,6 +13,7 @@ Stay informed with personalized Hacker News summaries delivered directly to Tele
 - [Features](#features)
 - [Quick Start](#quick-start)
 - [How It Works](#how-it-works)
+- [macOS App](#macos-app)
 - [Configuration](#configuration)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
@@ -39,6 +40,15 @@ HN Pal operates as an automated pipeline with several stages:
 5. **Interaction** - Users can discuss posts, rate summaries, and adjust preferences through the bot
 
 The system uses PostgreSQL for structured data (posts, users, summaries), RocksDB for content storage, Redis for caching, and integrates with OpenAI and Telegram APIs.
+
+## macOS App
+
+A native reader for the summaries feed, recommendations, saved posts and company blogs. It only reads, through a
+small API that it reaches over an SSH tunnel it opens itself. Needs macOS 26 or later.
+
+![HN Pal for macOS showing the Picks list and one post's summary, with sample data](docs/images/macos-app.png)
+
+Build it with `sh macos/scripts/bundle.sh`. See the [macOS app guide](docs/macos-app.md) for setup.
 
 ## Quick Start
 

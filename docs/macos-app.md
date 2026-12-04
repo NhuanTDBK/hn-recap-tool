@@ -15,9 +15,22 @@ sh macos/scripts/bundle.sh
 open "macos/build/HN Pal.app"
 ```
 
-In **Settings** (⌘,), keep the server URL `http://127.0.0.1:8000`, paste the server's `API_TOKEN` and press
-**Save and reconnect**. The token is stored in the Keychain. The build is signed ad hoc, so after a rebuild macOS
+In **Settings** (⌘,), keep the server URL `http://127.0.0.1:8000`, set **SSH host** to the server's name in
+`~/.ssh/config` (default `vibe-vm`), paste the server's `API_TOKEN` and press **Save and reconnect**. The token is stored in the Keychain. The build is signed ad hoc, so after a rebuild macOS
 may ask again before the app can read it. Plain `http` is accepted for `127.0.0.1` and `localhost` only.
+
+### SSH tunnel
+
+The app runs `/usr/bin/ssh` itself, so no terminal is needed. It forwards the port in the server URL to port 8000
+on the SSH host, opens the tunnel before a request, and closes it when you quit. A tunnel that dropped (sleep,
+network change) is reopened by the next request or **Refresh**. If something already listens on the port, such as a
+tunnel you started in a terminal, the app uses that and leaves it open.
+
+- The login must work without a prompt: a key in the SSH agent or one without a passphrase, and a host key already
+  in `known_hosts`. Run `ssh vibe-vm` in a terminal once to check. When it fails, the app shows what `ssh` said.
+- Leave **SSH host** empty to manage the tunnel yourself. No tunnel is opened for an `https` server, with `--mock`
+  or with `--server`.
+- Force quitting the app can leave its `ssh` process running. The next launch uses it; `pkill -f 'ssh -N .*localhost:8000'` ends it.
 
 The icon is drawn by `sh macos/scripts/make-icon.sh [graphite|orange|silver]`.
 
@@ -27,7 +40,8 @@ you scroll near the end. With a search or filter on, use **Load older posts** in
 Launch arguments: `--mock` (bundled sample data), `--server URL`, `--section feed|picks|saved|blogs`,
 `--appearance light|dark`. `HNPAL_API_TOKEN` in the environment replaces the Keychain token.
 
-Tests (the live one runs only when `HNPAL_TEST_SERVER` points at a running API):
+Tests (the live ones run only when `HNPAL_TEST_SERVER` points at a running API, or `HNPAL_TEST_SSH_HOST` names a
+host to open a real tunnel to):
 
 ```bash
 sh macos/scripts/test.sh
@@ -76,7 +90,8 @@ The `api` service in `docker-compose.yml` publishes port 8000 on the server's lo
 
 3. Start the services: `docker compose up -d`.
 
-From the Mac, open a tunnel and leave it running:
+The app opens its own tunnel (see **SSH tunnel** above). To reach the API from anything else on the Mac, open one
+and leave it running:
 
 ```bash
 ssh -N -L 8000:localhost:8000 vibe-vm

@@ -5,6 +5,7 @@ import SwiftUI
 /// Launch arguments: `--section feed|picks|saved|blogs`, `--appearance light|dark`, and for development
 /// `--server URL`. `--mock` shows the sample data, where `--state offline|empty|loading` and
 /// `--sheet add` open particular states. `HNPAL_API_TOKEN` in the environment replaces the Keychain token.
+/// With `--server` the app opens no SSH tunnel.
 struct LaunchOptions {
     private let arguments = ProcessInfo.processInfo.arguments
 
@@ -19,12 +20,26 @@ struct LaunchOptions {
 @main
 struct HNPalApp: App {
     @State private var model: AppModel
+    @State private var tunnel: SSHTunnel
     private let options = LaunchOptions()
 
     init() {
         let options = LaunchOptions()
         let mock = options.has("mock")
-        let client: any APIClientProtocol = mock ? FixtureClient() : Self.serverClient(options)
+        let tunnel = SSHTunnel()
+        if !mock, options.value("server") == nil {
+            tunnel.configure(
+                host: UserDefaults.standard.string(forKey: "sshHost") ?? SSHTunnel.defaultHost,
+                server: UserDefaults.standard.string(forKey: "serverURL") ?? HTTPClient.defaultServer
+            )
+        }
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { tunnel.stop() }
+        }
+        _tunnel = State(initialValue: tunnel)
+        let client: any APIClientProtocol = mock ? FixtureClient() : Self.serverClient(options, tunnel: tunnel)
         let model = AppModel(client: client, isSample: mock)
         switch options.value("section") {
         case "feed": model.section = .feed
@@ -38,17 +53,18 @@ struct HNPalApp: App {
         _model = State(initialValue: model)
     }
 
-    private static func serverClient(_ options: LaunchOptions) -> HTTPClient {
+    private static func serverClient(_ options: LaunchOptions, tunnel: SSHTunnel) -> HTTPClient {
         HTTPClient(
             server: options.value("server")
                 ?? UserDefaults.standard.string(forKey: "serverURL") ?? HTTPClient.defaultServer,
-            token: ProcessInfo.processInfo.environment["HNPAL_API_TOKEN"] ?? TokenStore.load() ?? ""
+            token: ProcessInfo.processInfo.environment["HNPAL_API_TOKEN"] ?? TokenStore.load() ?? "",
+            connect: { await tunnel.ensure() }
         )
     }
 
     var body: some Scene {
         WindowGroup("HN Pal") {
-            RootView(model: model, showAddSource: options.value("sheet") == "add")
+            RootView(model: model, tunnel: tunnel, showAddSource: options.value("sheet") == "add")
                 .frame(minWidth: 900, minHeight: 560)
                 .modifier(Themed())
                 .task {
@@ -76,7 +92,7 @@ struct HNPalApp: App {
         }
 
         Settings {
-            SettingsView(model: model)
+            SettingsView(model: model, tunnel: tunnel)
                 .modifier(Themed())
         }
     }
