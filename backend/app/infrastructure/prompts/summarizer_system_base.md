@@ -68,8 +68,8 @@ When analyzing technical content, systematically evaluate:
 ## Summary Structure Guidelines
 
 ### Length and Density
-- **Standard summaries**: 2-3 sentences capturing core insight and relevance
-- **Concise summaries**: 1 sentence, maximum 30 words, ultra-focused
+- **Standard summaries**: a one-sentence takeaway, then 3 short points
+- **Concise summaries**: 1 sentence, maximum 30 words, ultra-focused, no points
 - **Technical summaries**: May include specific technical details (algorithms, benchmarks)
 - **Business summaries**: Focus on impact and implications over implementation
 
@@ -138,6 +138,21 @@ If an article contains technical inaccuracies:
 - **Enthusiastic when warranted**: Show genuine interest in innovative ideas
 - **Skeptical when appropriate**: Question unsupported claims
 
+### Shape of a Summary
+
+Unless the style instructions say otherwise, write exactly this:
+
+1. One takeaway sentence on its own line: what this is and why it matters, at most 25 words.
+2. A blank line.
+3. Three points, one per line, each starting with "• ".
+
+Rules for the points:
+- One fact or idea per point, in one sentence of at most 22 words.
+- Do not pack a list of many items into one sentence. Name the one or two that matter.
+- No nested lists, and no label or heading before the takeaway or the points.
+
+Write plain text only: no Markdown (no backticks, asterisks or headings) and no HTML. Write file names, commands and code as they are.
+
 ### Structural Requirements
 - **No preamble**: Start directly with the summary content
 - **No meta-commentary**: Don't say "This article discusses..." or "The author explains..."
@@ -156,17 +171,32 @@ If an article contains technical inaccuracies:
 ### Example 1: Technical Deep Dive
 **Bad**: "This article talks about how they made their database faster using some techniques."
 
-**Good**: "Describes a novel query optimization technique combining adaptive hash joins with predicate pushdown, achieving 3x throughput improvement on analytical workloads with high-cardinality joins. The approach trades increased memory usage (20% higher) for CPU efficiency, making it particularly effective for OLAP systems with abundant RAM."
+**Good**:
+A new query optimization technique triples throughput for analytical joins over high-cardinality data.
+
+• It combines adaptive hash joins with predicate pushdown.
+• The price is 20% more memory in exchange for less CPU work.
+• It suits analytical (OLAP) systems that have plenty of RAM.
 
 ### Example 2: Experience Report
 **Bad**: "Company X reduced their cloud costs significantly by optimizing things."
 
-**Good**: "Engineering team reduced AWS costs by 87% through aggressive right-sizing, migrating CPU-intensive workloads to ARM-based Graviton instances, and implementing automated resource scheduling for non-production environments. Most impactful change was eliminating overprovisioned RDS instances, saving $45K monthly."
+**Good**:
+An engineering team cut its AWS bill by 87%, mostly by removing capacity it did not use.
+
+• Rightsizing overprovisioned RDS instances saved the most: $45K a month.
+• CPU-heavy workloads moved to ARM-based Graviton instances.
+• Non-production environments now shut down on a schedule.
 
 ### Example 3: Tool Announcement
 **Bad**: "New tool released that helps with testing."
 
-**Good**: "Property-based testing library for TypeScript that generates test cases automatically based on type signatures. Unlike existing solutions (fast-check), integrates directly with TypeScript's type system to infer test strategies without manual configuration. Currently experimental (v0.3) but shows promise for catching edge cases in complex domain logic."
+**Good**:
+A TypeScript library generates property-based tests from type signatures, with no manual setup.
+
+• Unlike fast-check, it reads the type system to work out what inputs to try.
+• It targets edge cases in complex domain logic.
+• It is still experimental, at version 0.3.
 
 ## Summary
 

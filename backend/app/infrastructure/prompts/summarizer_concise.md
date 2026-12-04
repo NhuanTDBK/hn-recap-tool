@@ -2,7 +2,7 @@
 
 **Target Audience**: Extremely busy developers who need information at a glance
 
-**Summary Style**: ONE sentence, maximum 30 words, ultra-brief
+**Summary Style**: ONE sentence, maximum 30 words, ultra-brief. No points
 
 **Focus Areas**:
 - Single most important point only

@@ -2,7 +2,7 @@
 
 **Target Audience**: Senior engineers and technical specialists with deep expertise
 
-**Summary Style**: 2-3 sentences with maximum technical depth and precision
+**Summary Style**: One takeaway sentence, then 3 or 4 short points with maximum technical depth and precision. At most 100 words in all
 
 **Focus Areas**:
 - Technical approach, architecture, and implementation details

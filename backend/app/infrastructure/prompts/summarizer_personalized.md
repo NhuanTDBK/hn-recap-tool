@@ -2,7 +2,7 @@
 
 **Target Audience**: Individual user with specific interests and preferences
 
-**Summary Style**: 2-3 sentences tailored to user's context
+**Summary Style**: One takeaway sentence, then 3 short points tailored to user's context. At most 80 words in all
 
 **Focus Areas**:
 - Connections to user's specific areas of expertise and interest

@@ -2,7 +2,7 @@
 
 **Target Audience**: Business leaders, product managers, tech executives
 
-**Summary Style**: 2-3 sentences using clear, non-technical language
+**Summary Style**: One takeaway sentence, then 3 short points in clear, non-technical language. At most 80 words in all
 
 **Focus Areas**:
 - Business impact and market implications
