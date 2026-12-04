@@ -19,6 +19,8 @@ In **Settings** (⌘,), keep the server URL `http://127.0.0.1:8000`, paste the s
 **Save and reconnect**. The token is stored in the Keychain. The build is signed ad hoc, so after a rebuild macOS
 may ask again before the app can read it. Plain `http` is accepted for `127.0.0.1` and `localhost` only.
 
+The icon is drawn by `sh macos/scripts/make-icon.sh [graphite|orange|silver]`.
+
 **Settings** also has the app's colour (gray by default). Lists show 20 posts at first and read 20 more when
 you scroll near the end. With a search or filter on, use **Load older posts** instead.
 

@@ -28,10 +28,7 @@ private struct EntryDetail: View {
                 }
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    if let reason = entry.reason {
-                        TitledBlock("Why this was picked") { Text(reason) }
-                    }
-                    TitledBlock("Summary") { Text(entry.summary) }
+                    TitledBlock("Summary") { SummaryBody(text: entry.summary) }
                     if !entry.keyPoints.isEmpty {
                         TitledBlock("Key points") {
                             ForEach(entry.keyPoints, id: \.self) { point in
@@ -40,12 +37,15 @@ private struct EntryDetail: View {
                             }
                         }
                     }
+                    if let reason = entry.reason {
+                        ReasonCard(reason: reason)
+                    }
                     ArticleView(model: model, entry: entry)
                 }
                 .font(.body)
                 .lineSpacing(3)
                 .textSelection(.enabled)
-                .frame(maxWidth: 680, alignment: .leading)
+                .frame(maxWidth: 620, alignment: .leading)
                 .padding(28)
                 .padding(.bottom, 64)
             }
@@ -103,6 +103,65 @@ private struct TitledBlock<Content: View>: View {
             Text(title).font(.headline).foregroundStyle(.secondary)
             content
         }
+    }
+}
+
+/// The takeaway and its points, or short paragraphs, in a larger size with `code` set apart.
+private struct SummaryBody: View {
+    let text: String
+
+    var body: some View {
+        let blocks = SummaryText.blocks(text)
+        let hasPoints = blocks.contains { if case .point = $0 { true } else { false } }
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                switch block {
+                case .paragraph(let paragraph):
+                    // Above points, the first line is the takeaway.
+                    Text(styled(paragraph))
+                        .fontWeight(hasPoints && index == 0 ? .semibold : .regular)
+                case .point(let point):
+                    Label { Text(styled(point)) } icon: { Image(systemName: "circle.fill") }
+                        .labelStyle(BulletLabelStyle())
+                }
+            }
+        }
+        .font(.system(size: 15))
+        .lineSpacing(6)
+        // Summaries are written from crawled pages: follow web links only.
+        .environment(\.openURL, OpenURLAction { webURL($0) == nil ? .discarded : .systemAction })
+    }
+
+    private func styled(_ paragraph: String) -> AttributedString {
+        var text = SummaryText.inline(paragraph)
+        let code = text.runs.filter { $0.inlinePresentationIntent?.contains(.code) == true }.map(\.range)
+        for range in code {
+            text[range].font = .system(size: 13.5, design: .monospaced)
+            text[range].backgroundColor = .primary.opacity(0.07)
+        }
+        return text
+    }
+}
+
+/// Secondary to the summary, so it sits below it in a quiet box.
+private struct ReasonCard: View {
+    let reason: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "lightbulb")
+                .foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Why this was picked")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(reason)
+                    .font(.callout)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(.primary.opacity(0.05), in: .rect(cornerRadius: 10))
     }
 }
 

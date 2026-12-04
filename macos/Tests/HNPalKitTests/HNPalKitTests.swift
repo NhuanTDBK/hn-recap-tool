@@ -95,3 +95,23 @@ func plainHTTPOnlyToThisMachine(server: String, allowed: Bool) {
     #expect(try await !client.feed(before: nil).items.isEmpty)
     #expect(try await client.blogSources().allSatisfy { ($0.count ?? 0) > 0 })
 }
+
+@Test func oldSummariesAreSplitIntoSentences() {
+    let text = "A poisoned `.pyc` in `__pycache__` and a malicious `.git/config` run code, e.g. when a tool reads them. "
+        + "Against the stock agent the first six traps hooked 33 of 36 runs, the fastest in 27 seconds. "
+        + "It works."
+    let blocks = SummaryText.blocks(text)
+    #expect(blocks.count == 2)  // the short last sentence stays with the second
+    #expect(SummaryText.plain(text).hasPrefix("A poisoned .pyc in __pycache__ and"))
+}
+
+@Test func takeawayAndPointsKeepTheirShape() {
+    let text = "Seven honeypots attack pentest agents.\n\n• The first six hooked 33 of 36 runs. The seventh won 8 of 8.\n• Uses `.pyc` files."
+    #expect(SummaryText.blocks(text) == [
+        .paragraph("Seven honeypots attack pentest agents."),
+        .point("The first six hooked 33 of 36 runs. The seventh won 8 of 8."),
+        .point("Uses `.pyc` files."),
+    ])
+    #expect(SummaryText.plain(text).hasPrefix("Seven honeypots attack pentest agents. The first six"))
+    #expect(!SummaryText.plain(text).contains("•"))
+}

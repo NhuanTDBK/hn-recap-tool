@@ -104,7 +104,7 @@ struct PostRow: View {
                 Text(entry.title)
                     .font(.headline)
                     .lineLimit(3)
-                Text(entry.summary)
+                Text(SummaryText.plain(entry.summary))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
