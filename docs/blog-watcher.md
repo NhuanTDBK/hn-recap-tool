@@ -14,6 +14,7 @@ a "Blogs" forum topic in the Telegram group. It is separate from the Hacker News
 | `openai-developers` | developers.openai.com/blog | Listing and post pages over HTTP. Cards show no year, so it is worked out from their order |
 | `google-research` | research.google/blog | RSS feed, post pages over HTTP |
 | `linkedin-engineering` | www.linkedin.com/blog/engineering | Public index and full article pages over HTTP |
+| `all-things-distributed` | allthingsdistributed.com (Werner Vogels) | RSS feed (at `atom.xml`), post pages over HTTP. Tracking query stripped from links |
 
 LinkedIn Engineering uses a robots.txt exception scoped to the exact index and article paths on
 `www.linkedin.com`. Its adapter rejects redirects and requires an article body before summarizing.
