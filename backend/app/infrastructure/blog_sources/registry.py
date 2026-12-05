@@ -20,6 +20,9 @@ from app.infrastructure.blog_sources.sites.meta_engineering import (
 from app.infrastructure.blog_sources.sites.openai_developers import (
     OpenAIDevelopersSource,
 )
+from app.infrastructure.blog_sources.sites.pinterest_engineering import (
+    PinterestEngineeringSource,
+)
 from app.infrastructure.services.enhanced_content_extractor import (
     EnhancedContentExtractor,
 )
@@ -33,6 +36,7 @@ SOURCES: dict[str, Callable[..., BaseBlogSource]] = {
     "google-research": GoogleResearchSource,
     "linkedin-engineering": LinkedInEngineeringSource,
     "all-things-distributed": AllThingsDistributedSource,
+    "pinterest-engineering": PinterestEngineeringSource,
     "airbnb-tech": AirbnbTechSource,
 }
 
