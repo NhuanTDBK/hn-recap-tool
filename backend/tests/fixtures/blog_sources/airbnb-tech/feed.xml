@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Airbnb Engineering &amp; Data Science | Airbnb Tech Blog</title>
+    <link>https://airbnb.tech/</link>
+    <atom:link href="https://airbnb.tech/feed.xml" rel="self" type="application/rss+xml" />
+    <description>Learn about the people, ideas, and technology at the heart of Airbnb.</description>
+    <language>en-US</language>
+    <lastBuildDate>Wed, 02 Dec 2026 17:00:00 GMT</lastBuildDate>
+    <item>
+      <title>How Airbnb evaluates coding models</title>
+      <link>https://airbnb.tech/ai-ml/how-airbnb-evaluates-coding-models/</link>
+      <guid isPermaLink="true">https://airbnb.tech/ai-ml/how-airbnb-evaluates-coding-models/</guid>
+      <pubDate>Wed, 02 Dec 2026 17:00:00 GMT</pubDate>
+      <dc:creator><![CDATA[Alan Yao]]></dc:creator>
+      <category><![CDATA[AI/ML]]></category>
+      <description><![CDATA[We build benchmarks from our engineers’ usage and use them to evaluate cost and effectiveness of agentic coding models.]]></description>
+      <content:encoded><![CDATA[<p>(trimmed)</p>]]></content:encoded>
+      <enclosure url="https://airbnb.tech/media/covers/how-airbnb-evaluates-coding-models-og.jpg" type="image/jpeg" length="0" />
+    </item>
+    <item>
+      <title>De-identifying text at scale: how Airbnb protects personal data in AI training</title>
+      <link>https://airbnb.tech/ai-ml/de-identifying-text-at-scale-how-airbnb-protects-personal-data-in-ai-training/</link>
+      <guid isPermaLink="true">https://airbnb.tech/ai-ml/de-identifying-text-at-scale-how-airbnb-protects-personal-data-in-ai-training/</guid>
+      <pubDate>Tue, 17 Nov 2026 18:01:03 GMT</pubDate>
+      <dc:creator><![CDATA[Emelin Flores, Alex Klimov, Lee Formyduval, Bahador Nooraei]]></dc:creator>
+      <category><![CDATA[AI/ML]]></category>
+      <category><![CDATA[Data]]></category>
+      <category><![CDATA[Infrastructure]]></category>
+      <description><![CDATA[Here’s how Airbnb detects and replaces personal data in messages, reviews, and support chats before it reaches a model.]]></description>
+      <content:encoded><![CDATA[<p>(trimmed)</p>]]></content:encoded>
+      <enclosure url="https://airbnb.tech/media/covers/de-identifying-text-at-scale-how-airbnb-protects-personal-data-in-ai-training-og.jpg" type="image/jpeg" length="0" />
+    </item>
+    <item>
+      <title>Skipper, Airbnb’s embedded workflow engine, is now open source</title>
+      <link>https://airbnb.tech/open-source/skipper-airbnbs-embedded-workflow-engine-is-now-open-source/</link>
+      <guid isPermaLink="false">https://airbnb.tech/?p=1081</guid>
+      <pubDate>Tue, 10 Nov 2026 18:08:34 GMT</pubDate>
+      <dc:creator><![CDATA[Ricardo Gamba, Andriy Sergiyenko]]></dc:creator>
+      <category><![CDATA[Open Source]]></category>
+      <category><![CDATA[Infrastructure]]></category>
+      <description><![CDATA[Durable workflows, running inside your service with no separate orchestration cluster.]]></description>
+      <content:encoded><![CDATA[<p>(trimmed)</p>]]></content:encoded>
+      <enclosure url="https://airbnb.tech/media/covers/skipper-airbnbs-embedded-workflow-engine-is-now-open-source-og.jpg" type="image/jpeg" length="0" />
+    </item>
+  </channel>
+</rss>
