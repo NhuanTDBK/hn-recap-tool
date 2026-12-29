@@ -17,6 +17,7 @@ from app.infrastructure.blog_sources.sites.meta_ai import MetaAIBlogSource
 from app.infrastructure.blog_sources.sites.meta_engineering import (
     MetaEngineeringSource,
 )
+from app.infrastructure.blog_sources.sites.nish_tahir import NishTahirSource
 from app.infrastructure.blog_sources.sites.openai_developers import (
     OpenAIDevelopersSource,
 )
@@ -38,6 +39,7 @@ SOURCES: dict[str, Callable[..., BaseBlogSource]] = {
     "all-things-distributed": AllThingsDistributedSource,
     "pinterest-engineering": PinterestEngineeringSource,
     "airbnb-tech": AirbnbTechSource,
+    "nish-tahir": NishTahirSource,
 }
 
 
